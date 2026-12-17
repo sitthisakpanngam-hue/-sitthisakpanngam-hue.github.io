@@ -52,7 +52,7 @@ header button{border-color:#10223a}
    <a class="btn" href="game.html" style="text-decoration:none;display:inline-flex;align-items:center;border-color:#10223a">🎮 เกมฝึก AI</a>
    <a class="btn" href="arcade.html" style="text-decoration:none;display:inline-flex;align-items:center;border-color:#10223a">🕹️ ตู้เกมสายตา</a>
   </div>
-  <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span><span class="pill" id="sAcc">ยังไม่สอบเทียบ</span></div>
+  <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span><span class="pill" id="sAcc">ยังไม่สอบเทียบ</span><span class="pill" id="sEye">ตา: –</span><span class="pill" id="sLight" style="display:none;background:#ff7a1a">ห้องมืดเกินไป เปิดไฟส่องหน้า</span></div>
  </div>
  <div>
   <div class="cam"><video id="vid" playsinline muted></video><div class="msg" id="camMsg">กด “เปิดกล้องและเริ่ม” แล้วอนุญาตให้ใช้กล้อง</div></div>
@@ -127,6 +127,10 @@ header button{border-color:#10223a}
   <button id="mHead" class="sel">ขยับหัว (ง่าย ไม่ต้องสอบเทียบ)</button>
   <button id="mGaze">มองตาม (ต้องสอบเทียบ 13 จุด)</button>
   <button id="calBtn">เริ่มสอบเทียบ</button>
+ </div>
+ <div class="modes" style="margin-bottom:18px">
+  <button id="cDouble">คลิก: กะพริบตา 2 ครั้งเร็วๆ</button>
+  <button id="cHold">คลิก: หลับตาค้างแล้วลืม</button>
   <a class="btn pri" href="game.html" style="text-decoration:none;display:inline-flex;align-items:center">🎮 เกมฝึก AI ให้แม่นขึ้น</a>
  </div>
  <div class="set" id="set"></div>
@@ -149,7 +153,7 @@ header button{border-color:#10223a}
  <ul class="steps">
   <li><b>นั่งหันหน้าตรงกล้อง</b>ห่างประมาณ 50–70 ซม. มีแสงส่องหน้า ไม่ย้อนแสง</li>
   <li><b>ตั้งจุดกลาง</b>มองกลางจอแล้วกด C หรือปุ่ม “ตั้งจุดกลาง” ทำซ้ำได้เมื่อเคอร์เซอร์เพี้ยน</li>
-  <li><b>คลิก</b>หลับตาทั้งสองข้างค้างจนวงแหวนเป็นสีเขียว แล้วลืมตา การกะพริบตาปกติจะไม่นับเป็นคลิก</li>
+  <li><b>คลิก</b>กะพริบตา 2 ครั้งติดกันเร็วๆ (ค่าเริ่มต้น) หรือเลือกแบบหลับตาค้างจนวงแหวนเขียวแล้วลืมตา ดูช่อง “ตา: ปิด ●” ว่าระบบเห็นตาปิดไหม</li>
   <li><b>ยังไม่แม่น?</b>เล่น “เกมฝึก AI” สัก 3–5 รอบ ค่าที่ฝึกได้จะใช้ในหน้านี้ทันที</li>
   <li><b>โหมดมองตาม</b>กด “เริ่มสอบเทียบ” แล้วมองจุดสีส้มทีละจุดโดยไม่ขยับหัว เมื่อเปลี่ยนท่านั่งหรือขยับจอ ให้สอบเทียบใหม่</li>
   <li><b>หยุด/เริ่ม โดยไม่ใช้มือ</b>หลับตาค้างนานกว่าค่า “หลับตาเพื่อหยุด” จะสลับหยุดชั่วคราว</li>
@@ -180,7 +184,7 @@ body.paused #cur .dot{background:#8a9aab}
 
 <script type="module">
 const $=i=>document.getElementById(i);
-const DEF={sens:5,smooth:0.7,th:0.45,minMs:350,maxMs:1500,pauseMs:2500};
+const DEF={sens:5,smooth:0.7,th:0.45,minMs:250,maxMs:1500,pauseMs:2500,click:'double'};
 let S={...DEF,mode:'head'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('eyeclick')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('eyeclick',JSON.stringify(S))}catch(e){}};
@@ -204,6 +208,8 @@ if(S.mode!=='gaze')S.mode='head';
 const setMode=m=>{S.mode=m;save();$('mHead').classList.toggle('sel',m==='head');$('mGaze').classList.toggle('sel',m==='gaze');$('sMode').textContent='โหมด: '+(m==='head'?'ขยับหัว':'มองตาม');cx=null};
 $('mHead').onclick=()=>setMode('head');$('mGaze').onclick=()=>{setMode('gaze');if(!model)calibrate()};
 $('calBtn').onclick=()=>{setMode('gaze');calibrate()};
+const setClick=c=>{S.click=c;save();$('cDouble').classList.toggle('sel',c==='double');$('cHold').classList.toggle('sel',c==='hold')};
+$('cDouble').onclick=()=>setClick('double');$('cHold').onclick=()=>setClick('hold');setClick(S.click||'double');
 $('reset').onclick=()=>{S={...DEF,mode:S.mode};save();drawSet();thMarks()};
 
 // targets
@@ -359,6 +365,23 @@ function drawPts(L){
  for(const i of[468,473])if(L[i]){ctx.beginPath();ctx.arc(L[i].x*cvs.width,L[i].y*cvs.height,5,0,7);ctx.fill()}
 }
 
+/* eye-closed score for each eye, 0 = open, 1 = closed, scaled to this person's own eyes so it
+   still works for narrow eyes, looking down at a phone and dim rooms */
+const base={op:[0,0],bs:[1,1]};let frameN=0;
+function closedScore(L,bs){
+ const w=vid.videoWidth||640,h=vid.videoHeight||480,d=(a,b)=>Math.hypot((L[a].x-L[b].x)*w,(L[a].y-L[b].y)*h);
+ const op=[d(159,145)/(d(33,133)||1),d(386,374)/(d(362,263)||1)],raw=[bs.eyeBlinkRight||0,bs.eyeBlinkLeft||0];
+ return op.map((o,i)=>{
+  base.op[i]=Math.max(o,base.op[i]*0.998);            // how wide this eye is when open (slowly forgets)
+  base.bs[i]=Math.min(raw[i],base.bs[i]+0.003);        // blink score this person shows with eyes open
+  const byLid=1-Math.min(1,o/(base.op[i]||1))/0.75,bySc=(raw[i]-base.bs[i])/Math.max(0.2,1-base.bs[i]);
+  return Math.max(0,Math.min(1,Math.max(byLid*1.6,bySc)));
+ });
+}
+const lc=document.createElement('canvas');lc.width=16;lc.height=12;const lx=lc.getContext('2d',{willReadFrequently:true});
+function checkLight(){try{lx.drawImage(vid,0,0,16,12);const p=lx.getImageData(0,0,16,12).data;let s=0;for(let i=0;i<p.length;i+=4)s+=p[i]*.3+p[i+1]*.59+p[i+2]*.11;s/=p.length/4;$('sLight').style.display=s<55?'':'none'}catch(e){}}
+let lastBlink=null;
+
 function loop(){
  requestAnimationFrame(loop);
  if(vid.currentTime===lastT)return;lastT=vid.currentTime;
@@ -369,7 +392,9 @@ function loop(){
  $('sFace').textContent=paused?'หยุดชั่วคราว':'พบใบหน้า ✓';
  drawPts(L);
  const bs={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
- const bl=bs.eyeBlinkLeft||0,br=bs.eyeBlinkRight||0,both=Math.min(bl,br),open=Math.max(bl,br)<0.3;
+ const [bl,br]=closedScore(L,bs),both=Math.min(bl,br),open=Math.max(bl,br)<0.3;
+ if(++frameN%30===0)checkLight();
+ $('sEye').textContent=both>=S.th?'ตา: ปิด ●':'ตา: เปิด';
  $('bL').style.width=(bl*100)+'%';$('bR').style.width=(br*100)+'%';
 
  const W=innerWidth,H=innerHeight;
@@ -401,14 +426,19 @@ function loop(){
   const d=now-closedAt;
   if(d>=S.pauseMs){setRing(1,'#8a9aab');setTip(paused?'ลืมตาเพื่อเริ่มต่อ':'ลืมตาเพื่อหยุดชั่วคราว')}
   else if(d>S.maxMs){setRing(1,'#8a9aab');setTip('หลับค้างต่อเพื่อหยุด')}
-  else if(!paused){d>=S.minMs?(setRing(1,'#1fbf6a'),setTip('ลืมตาเพื่อคลิก')):(setRing(d/S.minMs,'#ff7a1a'),setTip(''))}
+  else if(!paused&&S.click==='hold'){d>=S.minMs?(setRing(1,'#1fbf6a'),setTip('ลืมตาเพื่อคลิก')):(setRing(d/S.minMs,'#ff7a1a'),setTip(''))}
  }else{
   if(closedAt){
    const d=now-closedAt;closedAt=0;
    if(d>=S.pauseMs)togglePause();
-   else if(!paused&&d>=S.minMs&&d<=S.maxMs&&lock)click(lock[0],lock[1],lock[2]);
+   else if(!paused&&lock&&S.click==='hold'){if(d>=S.minMs&&d<=S.maxMs)click(lock[0],lock[1],lock[2])}
+   else if(!paused&&lock&&d>=40&&d<=600){
+    if(lastBlink&&now-lastBlink.t<900){click(...lastBlink.pos);lastBlink=null;setRing(0,'#1fbf6a')}
+    else{lastBlink={t:now,pos:[lock[0],lock[1],lock[2]]};setRing(.5,'#1fbf6a')}
+   }
   }
-  setRing(0,'#ff7a1a');if(!(S.mode==='gaze'&&!model))setTip('');
+  if(lastBlink&&now-lastBlink.t>=900)lastBlink=null;
+  if(!lastBlink)setRing(0,'#ff7a1a');if(!(S.mode==='gaze'&&!model))setTip('');
   if(open)lock=null;
  }
 }

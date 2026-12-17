@@ -107,10 +107,11 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <button class="go" id="startCam">เปิดกล้อง เริ่มเต้น</button>
   <button class="alt" id="startFile">อัดคลิป / เลือกคลิปวิดีโอ ให้ระบบจับท่า</button>
   <button class="alt" id="startNo">เต้นตามอย่างเดียว ไม่ใช้กล้อง</button>
+  <button class="alt" id="openPlan">แผนลดน้ำหนัก (อิงงานวิจัย)</button>
   <button class="alt" id="openStats">ดูสถิติของฉัน</button>
   <input type="file" id="file" accept="video/*" hidden>
   <div id="msg"></div>
-  <p class="tip">เวอร์ชัน 6 · มีโหมดเกม + คำสั่งมือ + สถิติ</p>
+  <p class="tip">เวอร์ชัน 7 · แผนลดน้ำหนัก + โหมดเกม + คำสั่งมือ + สถิติ · จอไม่ดับระหว่างเต้น</p>
   <p class="tip">หยุดพักกลางเพลง: แบมือค้างไว้ครึ่งวินาที แล้วกำมือ ทำซ้ำเพื่อเล่นต่อ</p>
   <p class="tip">วางมือถือให้กล้องเห็นตั้งแต่หัวถึงเข่า ถอยห่างราว 2 เมตร ที่ที่มีแสงพอ</p>
 </div></section>
@@ -147,6 +148,64 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
 #clrBox button{flex:1}
 .danger{background:#ff8fb1;color:var(--plum);font-weight:600}
 </style>
+
+<style>
+#planOv h2{font-size:20px;margin:22px 0 10px}
+.card{background:#ffffff12;border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font-size:17px}
+.card p{margin:0;font-size:15px;opacity:.92}
+.card b.big{font-size:30px;font-weight:800;line-height:1.1}
+.prog{height:14px;border-radius:8px;background:#ffffff1f;overflow:hidden;margin:8px 0 6px}
+.prog i{display:block;height:100%;background:var(--lime)}
+.steps{display:grid;gap:8px}
+.steps div{display:flex;justify-content:space-between;gap:10px;background:#ffffff0f;border-radius:12px;padding:10px 14px;font-size:15px;border:2px solid transparent}
+.steps div.now{border-color:var(--lime)}
+.steps b{color:var(--lime);white-space:nowrap}
+#wtRow{display:flex;gap:8px;margin:8px 0}
+#wtRow input{flex:1;font:inherit;font-size:16px;padding:8px 12px;border-radius:12px;border:0;background:#fff;color:var(--plum)}
+#wtRow button{background:var(--pink);color:#fff;font-weight:600;padding:0 18px}
+.ref{font-size:13px;opacity:.8;line-height:1.7}
+.ref a{color:#7fe0ff}
+.card ul{margin:6px 0 0;padding-left:20px;font-size:15px}
+</style>
+<section class="ov" id="planOv" hidden><div>
+  <h1>แผนลดน้ำหนัก</h1>
+  <p>ทำตามแนวทางของ WHO และ ACSM: ค่อยๆ เพิ่มเวลาเต้นต่อสัปดาห์ให้เกิน 250 นาที แล้วทำคู่กับคุมอาหาร</p>
+  <div class="card" id="wkCard"></div>
+  <div class="card" id="todayCard"></div>
+  <h2>ขั้นของแผน</h2>
+  <div class="steps" id="steps"></div>
+  <h2>บันทึกน้ำหนัก</h2>
+  <div class="card">
+    <p>ชั่งสัปดาห์ละครั้ง วันและเวลาเดิม (เช่น ตื่นนอนก่อนกินข้าว) จะเห็นผลจริงชัดกว่าดูแคลอรี</p>
+    <div id="wtRow"><input id="wtIn" type="number" inputmode="decimal" step="0.1" min="25" max="300" placeholder="น้ำหนักวันนี้ (กก.)"><button id="wtSave">บันทึก</button></div>
+    <p id="wtMsg" style="color:var(--lime)"></p>
+    <div id="wtSum"></div>
+  </div>
+  <h2>งานวิจัยบอกอะไร</h2>
+  <div class="card"><h3>ต้องเต้นกี่นาที</h3><p>WHO 2020 แนะนำผู้ใหญ่ออกกำลังระดับปานกลาง 150–300 นาทีต่อสัปดาห์ หรือระดับหนัก 75–150 นาที</p></div>
+  <div class="card"><h3>อยากให้น้ำหนักลดจริง ต้องมากกว่า 250 นาที</h3><p>ACSM สรุปว่า 150–250 นาทีต่อสัปดาห์ช่วยกันน้ำหนักขึ้นแต่ลดได้น้อย ถ้าเกิน 250 นาทีจึงลดได้ชัด และกลุ่มที่ทำ 225–420 นาทีต่อสัปดาห์ลดได้ราว 5–7.5 กก. ถ้าคุมอาหารด้วยจะลดได้มากกว่าออกกำลังอย่างเดียว</p></div>
+  <div class="card"><h3>การเต้นช่วยลดไขมันได้จริง</h3><p>งานรวมผลวิจัยปี 2024 (10 งานวิจัย ในคนน้ำหนักเกิน) พบว่ากลุ่มที่เต้นมีน้ำหนัก BMI รอบเอว และเปอร์เซ็นต์ไขมันลดลงมากกว่ากลุ่มที่ใช้ชีวิตปกติ</p></div>
+  <div class="card"><h3>เว็บนี้คิดแคลอรียังไง</h3><p>ใช้ค่า MET จาก Compendium 2024: แอโรบิกแดนซ์แรงกระแทกต่ำ 4.8, ทั่วไป 7.3, แรงกระแทกสูง 8.0 แล้วคูณน้ำหนักตัวกับเวลา ตัวเลขเป็นค่าประมาณ</p></div>
+  <div class="card"><h3>อย่าเชื่อสูตร 7,700 kcal = 1 กก. เป๊ะๆ</h3><p>งานของ Kevin Hall (NIH) แสดงว่าสูตรนี้มักทำนายน้ำหนักที่ลดได้เกินจริง เพราะร่างกายเผาผลาญน้อยลงเมื่อผอมลง เว็บจึงบอกเป็น "ไม่เกิน" และให้ดูน้ำหนักจริงที่ชั่งเป็นหลัก</p></div>
+  <h2>เต้นให้ปลอดภัยและได้ผล</h2>
+  <div class="card"><ul>
+    <li>ระดับปานกลาง = หายใจแรงขึ้น พูดเป็นประโยคได้ แต่ร้องเพลงไม่ไหว</li>
+    <li>เต้นให้ได้ 5 วันต่อสัปดาห์ เว้นพัก 1–2 วัน ถ้าปวดข้อหรือกล้ามเนื้อ</li>
+    <li>หยุดทันทีถ้าเจ็บหน้าอก เวียนหัว หรือหายใจไม่ทัน</li>
+    <li>ถ้ามีโรคประจำตัว ตั้งครรภ์ หรือเพิ่งบาดเจ็บ ปรึกษาแพทย์ก่อนเพิ่มเวลาเต้น</li>
+    <li>กินให้พอ เน้นผัก โปรตีน ลดของหวานและน้ำหวาน การอดอาหารหนักๆ ทำให้ลดได้ไม่ยั่งยืน</li>
+  </ul></div>
+  <p class="ref">แหล่งอ้างอิง:<br>
+  <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/">WHO 2020 guidelines on physical activity (BJSM)</a><br>
+  <a href="https://pubmed.ncbi.nlm.nih.gov/19127177/">ACSM Position Stand 2009: Physical activity for weight loss</a><br>
+  <a href="https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0296089">Zhang et al. 2024, PLOS ONE: dance and fat loss meta-analysis</a><br>
+  <a href="https://pacompendium.com/conditioning-exercise">2024 Adult Compendium of Physical Activities</a><br>
+  <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3859816/">Hall & Chow 2013: Why is the 3500 kcal rule wrong?</a></p>
+  <button class="go" id="planBack" style="margin-top:16px">กลับ</button>
+  <button class="alt" id="planReset">เริ่มนับแผนใหม่ตั้งแต่สัปดาห์นี้</button>
+</div></section>
+
 <section class="ov" id="statsOv" hidden><div>
   <h1>สถิติของฉัน</h1>
   <p class="tip" style="margin:0">เก็บไว้ในเครื่องนี้ เบราว์เซอร์นี้เท่านั้น</p>
@@ -157,7 +216,8 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <div class="best" id="best"></div>
   <h2>ประวัติการเต้น</h2>
   <div class="hist" id="hist"></div>
-  <button class="go" id="statsBack" style="margin-top:20px">กลับ</button>
+  <button class="alt" id="openPlan2" style="margin-top:20px">ดูแผนลดน้ำหนัก</button>
+  <button class="go" id="statsBack">กลับ</button>
   <button class="alt" id="clr">ล้างสถิติทั้งหมด</button>
   <div id="clrBox" hidden><button class="danger" id="clrYes">ลบเลย ย้อนคืนไม่ได้</button><button class="alt" id="clrNo">ไม่ลบ</button></div>
 </div></section>
@@ -171,33 +231,33 @@ const D2R=Math.PI/180;
 const N={la:-15,la2:-10,ra:15,ra2:10,ll:-6,ll2:-4,rl:6,rl2:4,sway:0,dip:0,jump:0};
 const P=o=>({...N,...o});
 const MOVES={
- warm:{name:'ก้าวแตะ ปรบมือ',met:4.5,kb:1,keys:[
+ warm:{name:'ก้าวแตะ ปรบมือ',met:4.8,kb:1,keys:[
    P({sway:-.12,ll:-16,ll2:-8,rl:2,rl2:2,la:-20,la2:140,ra:20,ra2:-140}),
    P({sway:.12,ll:-2,ll2:-2,rl:16,rl2:8,la:-50,la2:-50,ra:50,ra2:50})]},
- hips:{name:'ส่ายสะโพก',met:5,kb:1,keys:[
+ hips:{name:'ส่ายสะโพก',met:4.8,kb:1,keys:[
    P({sway:-.18,la:-35,la2:50,ra:35,ra2:-50,ll:-12,ll2:-4,rl:10,rl2:10}),
    P({sway:.18,la:-35,la2:50,ra:35,ra2:-50,ll:-10,ll2:-10,rl:12,rl2:4})]},
- wave:{name:'แขนคลื่น',met:5,kb:1,keys:[
+ wave:{name:'แขนคลื่น',met:4.8,kb:1,keys:[
    P({sway:-.06,la:-100,la2:-145,ra:80,ra2:45}),
    P({sway:.06,la:-80,la2:-45,ra:100,ra2:145})]},
  jack:{name:'แจ็คแดนซ์',met:8,kb:1,keys:[
    P({la:-150,la2:-160,ra:150,ra2:160,ll:-22,ll2:-22,rl:22,rl2:22,jump:1}),
    P({la:-20,la2:-15,ra:20,ra2:15,ll:-4,ll2:-4,rl:4,rl2:4,jump:1})]},
- disco:{name:'ดิสโก้ชี้ฟ้า',met:6,kb:1,keys:[
+ disco:{name:'ดิสโก้ชี้ฟ้า',met:6.3,kb:1,keys:[
    P({sway:.1,ra:155,ra2:165,la:-35,la2:40,rl:14,rl2:14}),
    P({sway:-.1,ra:-25,ra2:-40,la:-35,la2:40,dip:.4,ll:-18,ll2:-2,rl:18,rl2:2})]},
- squat:{name:'ย่อ ชกฟ้า',met:7.5,kb:1,keys:[
+ squat:{name:'ย่อ ชกฟ้า',met:7.3,kb:1,keys:[
    P({dip:1,ll:-55,ll2:-6,rl:55,rl2:6,la:-25,la2:-165,ra:25,ra2:165}),
    P({ra:175,ra2:178,la:-25,la2:-165}),
    P({dip:1,ll:-55,ll2:-6,rl:55,rl2:6,la:-25,la2:-165,ra:25,ra2:165}),
    P({la:-175,la2:-178,ra:25,ra2:165})]},
- reach:{name:'เอื้อมข้าง',met:5,kb:1,keys:[
+ reach:{name:'เอื้อมข้าง',met:4.8,kb:1,keys:[
    P({sway:.08,la:-130,la2:-130,ra:25,ra2:25,ll:-28,ll2:-28}),
    P({sway:-.08,ra:130,ra2:130,la:-25,la2:-25,rl:28,rl2:28})]},
- roll:{name:'แขนเฉียงฟ้า',met:5.5,kb:1,keys:[
+ roll:{name:'แขนเฉียงฟ้า',met:4.8,kb:1,keys:[
    P({sway:.1,la:150,la2:150,ra:130,ra2:130,rl:14,rl2:14}),
    P({sway:-.1,la:-130,la2:-130,ra:-150,ra2:-150,ll:-14,ll2:-14})]},
- knee:{name:'ยกเข่าข้าง',met:7,kb:1,keys:[
+ knee:{name:'ยกเข่าข้าง',met:8,kb:1,keys:[
    P({sway:-.06,rl:95,rl2:5,ra:115,ra2:10,la:-150,la2:-160}),
    P({}),
    P({sway:.06,ll:-95,ll2:-5,la:-115,la2:-10,ra:150,ra2:160}),
@@ -329,6 +389,7 @@ addEventListener('resize',resize);resize();
 
 let G=null;
 function begin(){
+  wakeOn();
   try{localStorage.setItem('df_w',$('weight').value)}catch(e){}
   const r=ROUTINES[rIdx],{segs,total}=r.game?{segs:[{m:MOVES.warm,start:0,beats:r.beats,kind:'game'}],total:r.beats}:buildSegs(r);
   G={r,segs,total,spb:60/r.bpm,score:0,combo:0,maxC:0,cnt:{p:0,g:0,m:0},kcal:0,lastKey:null,best:0,okSeg:null,lastT:0,energy:0,prevPts:null,lm:null,lastVT:-1,spoken:-1,paused:false,done:false};
@@ -476,6 +537,8 @@ function finish(){
   const rs=recordSession();
   if(rs.newBest)$('endTitle').textContent='สถิติใหม่! '+G.score.toLocaleString()+' คะแนน';
   items.push([rs.streak+' วัน','เต้นติดกัน']);
+  {const pi=planInfo();items.push([Math.round(pi.min)+'/'+pi.target,'นาทีสัปดาห์นี้'])}
+  wakeOff();
   $('sum').innerHTML=items.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
   $('hud').hidden=true;$('endOv').hidden=false;say('จบแล้ว เก่งมาก');
 }
@@ -621,7 +684,7 @@ function gameFrame(b,dt){
       B.cx+=(sx-B.cx)*.3;B.sy+=(sy-B.sy)*.3;B.sc+=(sc-B.sc)*.1;if(pts[0].v>.5)B.ny=pts[0].y;
     }
   }else G.energy*=.9;
-  if(b>=0)G.kcal+=7*(.5+.7*G.energy)*(+$('weight').value||55)*dt/3600;
+  if(b>=0)G.kcal+=7.3*(.5+.7*G.energy)*(+$('weight').value||55)*dt/3600;
 
   // อัปเดตเป้า
   for(const e of G.ev){
@@ -694,6 +757,60 @@ function gameFrame(b,dt){
   else{$('count').textContent=Math.ceil((G.total-b)*G.spb);$('mname').textContent='ตีลูกโป่ง';$('next').textContent='มือตีลูกโป่ง · เข่าแตะดาว · ย่อ/เอียงหลบ';$('arc').style.strokeDashoffset=276.5*(b/G.total)}
   $('cue').textContent=!pts?'ถอยออกมาให้กล้องเห็นทั้งตัว':'';
 }
+
+
+// ---------- แผนลดน้ำหนัก ----------
+const WK='df_wt',PK='df_plan';
+const loadJ=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const saveJ=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+function weekStart(t){const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+const STEPS=[['สัปดาห์ 1–2',150,'30 นาที × 5 วัน'],['สัปดาห์ 3–4',200,'40 นาที × 5 วัน'],['สัปดาห์ 5 ขึ้นไป',250,'50–60 นาที × 5 วัน']];
+function planInfo(){
+  const h=loadH();let ps=loadJ(PK,null);if(!ps)ps=h.length?h[0].t:Date.now();
+  const ws=weekStart(Date.now()),wi=Math.max(0,Math.round((ws-weekStart(ps))/6048e5));
+  const si=wi<2?0:wi<4?1:2,target=STEPS[si][1];
+  const wk=h.filter(x=>x.t>=ws),min=wk.reduce((a,x)=>a+(+x.sec||0),0)/60,kcal=wk.reduce((a,x)=>a+(+x.kcal||0),0);
+  const days=new Set(wk.map(x=>dk(x.t))).size,dow=(new Date().getDay()+6)%7,daysLeft=7-dow;
+  const todayMin=h.filter(x=>dk(x.t)===dk(Date.now())).reduce((a,x)=>a+(+x.sec||0),0)/60;
+  const remain=Math.max(0,target-min),perDay=Math.min(60,Math.max(Math.ceil(target/5),Math.ceil(remain/daysLeft)));
+  const todayLeft=remain<=0?0:Math.min(remain,Math.max(0,perDay-todayMin));
+  const allK=h.reduce((a,x)=>a+(+x.kcal||0),0);
+  return {wi,si,target,min,kcal,days,todayMin,todayLeft,remain,allK};
+}
+function renderPlan(){
+  const p=planInfo(),pct=Math.min(100,p.min/p.target*100);
+  $('wkCard').innerHTML=`<h3>สัปดาห์นี้ (สัปดาห์ที่ ${p.wi+1} ของแผน)</h3><b class="big">${Math.round(p.min)} / ${p.target} นาที</b><div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><p>เต้นแล้ว ${p.days}/5 วัน · ${p.kcal.toFixed(0)} kcal สัปดาห์นี้</p><p style="margin-top:6px;opacity:.8">เผาจากการเต้นรวมทั้งหมด ${p.allK.toFixed(0)} kcal เท่ากับไขมันไม่เกินราว ${(p.allK/7700).toFixed(2)} กก. (ของจริงมักน้อยกว่านี้)</p>`;
+  const rounds=Math.ceil(p.todayLeft/3.7);
+  $('todayCard').innerHTML=p.remain<=0?`<h3>ครบเป้าสัปดาห์นี้แล้ว</h3><p>เก่งมาก! วันที่เหลือจะเต้นเพิ่มหรือพักก็ได้ เต้นเกินเป้ายิ่งช่วยลดน้ำหนัก</p>`:p.todayLeft<=0?`<h3>วันนี้ครบแล้ว</h3><p>เต้นไปแล้ว ${Math.round(p.todayMin)} นาที พรุ่งนี้มาต่อ ยังเหลืออีก ${Math.ceil(p.remain)} นาทีในสัปดาห์นี้</p>`:`<h3>วันนี้ควรเต้นอีก ~${Math.ceil(p.todayLeft)} นาที</h3><p>ประมาณ ${rounds} รอบ (เพลงละ 2–4 นาที) จะเลือกเพลงไหนสลับกันก็ได้ โหมดเกมก็นับ</p>`;
+  $('steps').innerHTML=STEPS.map((s,i)=>`<div class="${i===p.si?'now':''}"><span>${s[0]}<small style="display:block;opacity:.75;font-size:13px">${s[2]}</small></span><b>${s[1]} นาที/สัปดาห์</b></div>`).join('');
+  renderWt();
+}
+function renderWt(){
+  const w=loadJ(WK,[]);
+  if(!w.length){$('wtSum').innerHTML='<p style="opacity:.75">ยังไม่มีบันทึก</p>';return}
+  const f=w[0],l=w[w.length-1],d=l.kg-f.kg;
+  $('wtSum').innerHTML=`<p style="margin:6px 0">เริ่ม ${esc(f.kg)} กก. → ล่าสุด ${esc(l.kg)} กก. <b style="color:${d<=0?'var(--lime)':'#ff8fb1'}">${d>0?'+':''}${d.toFixed(1)} กก.</b></p>`+w.slice(-6).reverse().map(x=>{const t=new Date(x.t);return `<div style="display:flex;justify-content:space-between;font-size:14px;opacity:.85;padding:3px 0"><span>${t.getDate()} ${TH_M[t.getMonth()]} ${t.getFullYear()+543}</span><span>${esc(x.kg)} กก.</span></div>`}).join('');
+}
+$('wtSave').onclick=()=>{
+  const v=parseFloat($('wtIn').value);
+  if(!(v>=25&&v<=300)){$('wtMsg').textContent='ใส่น้ำหนักเป็นกิโลกรัม เช่น 58.5';return}
+  const w=loadJ(WK,[]);w.push({t:Date.now(),kg:Math.round(v*10)/10});saveJ(WK,w.slice(-300));
+  $('weight').value=v;try{localStorage.setItem('df_w',String(v))}catch(e){}
+  $('wtIn').value='';$('wtMsg').textContent='บันทึกแล้ว ใช้น้ำหนักนี้คำนวณแคลอรีด้วย';renderWt();
+};
+let planFrom='startOv';
+function openPlan(from){planFrom=from;renderPlan();$(from).hidden=true;$('wtMsg').textContent='';$('planOv').hidden=false;$('planOv').scrollTop=0}
+$('openPlan').onclick=()=>openPlan('startOv');
+$('openPlan2').onclick=()=>openPlan('statsOv');
+$('planBack').onclick=()=>{$('planOv').hidden=true;$(planFrom).hidden=false;if(planFrom==='statsOv')renderStats()};
+$('planReset').onclick=()=>{saveJ(PK,weekStart(Date.now()));renderPlan()};
+
+// ---------- จอไม่ดับระหว่างเต้น ----------
+let wl=null;
+async function wakeOn(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&!G.done&&!$('hud').hidden)wakeOn()});
+$('home').addEventListener('click',wakeOff);
 
 }
 </script>

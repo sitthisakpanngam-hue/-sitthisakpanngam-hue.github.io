@@ -7,3 +7,5 @@
 หน้าทดลอง (เวอร์ชันใหม่ก่อนขึ้นหน้าหลัก): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/test/
 
 นับวิดพื้นด้วย AI (กล้องสด): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/pushup/
+
+ใส่ชุดเกราะ AR ด้วย AI (ARMOR.AI): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/armor/

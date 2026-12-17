@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EyeClick ควบคุมด้วยตา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fb);--sky:#4fb3e8;--deep:light-dark(#10223a,#0f2a44);--acc:#ff7a1a;--ok:#1fbf6a;--card:light-dark(#eef6fc,#132538);--line:light-dark(#cfe3f2,#24405c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2{line-height:1.1;margin:0 0 .4em}h2{font-size:28px}
+.wrap{max-width:1240px;margin:auto;padding:0 18px}
+section{padding:32px 0}
+button,.btn{font:inherit;font-weight:600;min-height:56px;padding:10px 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:4px solid var(--acc);outline-offset:2px}
+.hov{outline:5px solid var(--acc)!important;outline-offset:3px;transform:scale(1.04)}
+button{transition:transform .12s}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--sky);color:#10223a}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:center;padding:28px 0}
+header h1{font-size:clamp(32px,5vw,50px)}
+header p{margin:.3em 0 1em;max-width:34em}
+.cam{position:relative;background:#10223a;border-radius:18px;overflow:hidden;aspect-ratio:4/3}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam .msg{position:absolute;inset:0;display:grid;place-items:center;color:#cfe3f2;text-align:center;padding:20px}
+.stat{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.pill{background:#10223a;color:#fff;border-radius:99px;padding:6px 14px;font-size:15px}
+.bar{display:flex;align-items:center;gap:8px;font-size:15px;margin-top:6px}
+.bar i{flex:1;height:12px;border-radius:9px;background:rgba(16,34,58,.25);overflow:hidden;position:relative}
+.bar b{display:block;height:100%;width:0;background:#10223a}
+.bar s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+header button{border-color:#10223a}
+@media(max-width:800px){.top{grid-template-columns:1fr}}
+</style>
+<header><div class="wrap top">
+ <div>
+  <h1>ขยับหัวเพื่อเลื่อนเคอร์เซอร์ หลับตาค้างครู่หนึ่งเพื่อคลิก</h1>
+  <p>AI ตรวจจับใบหน้าและดวงตาจากกล้องเว็บแคม แทนเมาส์หรือการสัมผัส ประมวลผลในเครื่องทั้งหมด ไม่ส่งภาพไปที่ไหน</p>
+  <div class="acts">
+   <button id="start" class="pri">เปิดกล้องและเริ่ม</button>
+   <button id="center">ตั้งจุดกลาง (C)</button>
+   <button id="pause">หยุดชั่วคราว (P)</button>
+  </div>
+  <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span></div>
+ </div>
+ <div>
+  <div class="cam"><video id="vid" playsinline muted></video><div class="msg" id="camMsg">กด “เปิดกล้องและเริ่ม” แล้วอนุญาตให้ใช้กล้อง</div></div>
+  <div class="bar">ตาซ้าย<i><b id="bL"></b><s id="tL"></s></i></div>
+  <div class="bar">ตาขวา<i><b id="bR"></b><s id="tR"></s></i></div>
+ </div>
+</div></header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tg{min-height:110px;font-size:22px}
+.tg.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.score{font-size:44px;font-weight:700;color:var(--acc)}
+</style>
+<section><div class="wrap">
+ <h2>ฝึกเล็งและคลิก</h2>
+ <p>เลื่อนเคอร์เซอร์ไปที่ปุ่มสีส้ม แล้วหลับตาทั้งสองข้างค้างไว้จนวงแหวนเต็ม จากนั้นลืมตา</p>
+ <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:12px"><span class="score" id="score">0</span><span>คะแนน</span></div>
+ <div class="grid" id="targets"></div>
+</div></section>
+
+<style>
+.board{background:var(--card)}
+.phr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:10px 0 18px}
+.phr button{min-height:76px;font-size:20px}
+#out{width:100%;min-height:80px;font:inherit;font-size:24px;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+.kb{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-top:12px}
+.kb button{min-height:62px;font-size:24px;padding:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+</style>
+<section class="board"><div class="wrap">
+ <h2>กระดานสื่อสาร</h2>
+ <p>เลือกประโยคสำเร็จรูป หรือพิมพ์ทีละตัวด้วยการกะพริบตา แล้วกด “พูด” ให้เครื่องอ่านออกเสียง</p>
+ <div class="phr" id="phr"></div>
+ <textarea id="out" placeholder="ข้อความจะขึ้นที่นี่"></textarea>
+ <div class="row">
+  <button class="pri" id="speak">🔊 พูด</button><button id="bs">⌫ ลบ</button><button id="sp">เว้นวรรค</button><button id="clr">ล้างทั้งหมด</button><button id="kbMode">สลับ ไทย / ABC</button>
+ </div>
+ <div class="kb" id="kb"></div>
+</div></section>
+
+<style>
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.set label{display:block;font-weight:600}
+.set input[type=range]{width:100%;height:36px;accent-color:var(--acc)}
+.set output{color:var(--acc);font-weight:700}
+.modes{display:flex;gap:10px;flex-wrap:wrap}
+.modes button.sel{background:var(--deep);color:#fff;border-color:var(--deep)}
+.chk{display:flex;gap:10px;align-items:center;font-weight:600}
+.chk input{width:26px;height:26px;accent-color:var(--acc)}
+</style>
+<section><div class="wrap">
+ <h2>ปรับให้เข้ากับผู้ใช้</h2>
+ <div class="modes" style="margin-bottom:18px">
+  <button id="mHead" class="sel">ขยับหัว (แม่นกว่า)</button>
+  <button id="mIris">มองด้วยลูกตา (ทดลอง)</button>
+ </div>
+ <div class="set" id="set"></div>
+ <div class="row">
+  <label class="chk"><input type="checkbox" id="edge" checked> เลื่อนหน้าจอเมื่อเคอร์เซอร์ชิดขอบบน/ล่าง</label>
+  <label class="chk"><input type="checkbox" id="showCam" checked> แสดงเส้นจุดบนใบหน้า</label>
+ </div>
+ <div class="row"><button id="up">▲ เลื่อนขึ้น</button><button id="down">▼ เลื่อนลง</button><button id="reset">คืนค่าเริ่มต้น</button></div>
+</div></section>
+
+<style>
+.how{background:var(--deep);color:#e8f1fb}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;padding:0;list-style:none;counter-reset:s}
+.steps li{border-top:4px solid var(--sky);padding-top:10px}
+.steps b{display:block;font-size:19px}
+</style>
+<section class="how"><div class="wrap">
+ <h2>วิธีใช้</h2>
+ <ul class="steps">
+  <li><b>นั่งหันหน้าตรงกล้อง</b>ห่างประมาณ 50–70 ซม. มีแสงส่องหน้า ไม่ย้อนแสง</li>
+  <li><b>ตั้งจุดกลาง</b>มองกลางจอแล้วกด C หรือปุ่ม “ตั้งจุดกลาง” ทำซ้ำได้เมื่อเคอร์เซอร์เพี้ยน</li>
+  <li><b>คลิก</b>หลับตาทั้งสองข้างค้างจนวงแหวนเป็นสีเขียว แล้วลืมตา การกะพริบตาปกติจะไม่นับเป็นคลิก</li>
+  <li><b>หยุด/เริ่ม โดยไม่ใช้มือ</b>หลับตาค้างนานกว่าค่า “หลับตาเพื่อหยุด” จะสลับหยุดชั่วคราว</li>
+ </ul>
+ <p style="opacity:.8;font-size:15px">หมายเหตุ: เว็บนี้ควบคุมได้เฉพาะภายในหน้านี้ ถ้าต้องการคุมเมาส์ทั้งเครื่องต้องใช้โปรแกรมบนคอมพิวเตอร์</p>
+</div></section>
+
+<style>
+#cur{position:fixed;left:0;top:0;width:64px;height:64px;margin:-32px 0 0 -32px;pointer-events:none;z-index:99;display:none}
+#cur .dot{position:absolute;left:26px;top:26px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px #fff}
+#cur svg{position:absolute;inset:0;transform:rotate(-90deg)}
+#cur .tip{position:absolute;left:66px;top:18px;white-space:nowrap;background:#10223a;color:#fff;font-size:14px;padding:2px 10px;border-radius:9px;display:none}
+.rip{position:fixed;width:20px;height:20px;margin:-10px;border-radius:50%;border:4px solid var(--ok);pointer-events:none;z-index:98;animation:rp .5s ease-out forwards}
+@keyframes rp{to{transform:scale(5);opacity:0}}
+body.paused #cur .dot{background:#8a9aab}
+</style>
+<div id="cur"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="6"/><circle id="ring" cx="32" cy="32" r="26" fill="none" stroke="#ff7a1a" stroke-width="6" stroke-dasharray="163.4" stroke-dashoffset="163.4" stroke-linecap="round"/></svg><div class="dot"></div><div class="tip" id="tip"></div></div>
+
+<script type="module">
+const $=i=>document.getElementById(i);
+const DEF={sens:5,smooth:0.7,th:0.45,minMs:350,maxMs:1500,pauseMs:2500};
+let S={...DEF,mode:'head'};
+try{Object.assign(S,JSON.parse(localStorage.getItem('eyeclick')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('eyeclick',JSON.stringify(S))}catch(e){}};
+
+/* ---------- UI build ---------- */
+const sliders=[
+ ['sens','ความไวเคอร์เซอร์',1,12,0.5,v=>v],
+ ['smooth','ความนิ่ง (ลดอาการสั่น)',0,0.95,0.05,v=>Math.round(v*100)+'%'],
+ ['th','ระดับที่ถือว่า “หลับตา”',0.2,0.9,0.05,v=>Math.round(v*100)+'%'],
+ ['minMs','หลับตานานเท่าไรจึงคลิก',150,1000,50,v=>v+' ms'],
+ ['maxMs','หลับตาได้นานสุดที่ยังนับคลิก',800,2500,100,v=>v+' ms'],
+ ['pauseMs','หลับตาเพื่อหยุด/เริ่ม',1800,5000,100,v=>(v/1000)+' วินาที']];
+function drawSet(){
+ $('set').innerHTML=sliders.map(([k,l,a,b,st])=>`<div><label for="r_${k}">${l}: <output id="o_${k}"></output></label><input type="range" id="r_${k}" min="${a}" max="${b}" step="${st}" value="${S[k]}"></div>`).join('');
+ sliders.forEach(([k,,,,,f])=>{const r=$('r_'+k),o=$('o_'+k);o.textContent=f(S[k]);r.oninput=()=>{S[k]=+r.value;o.textContent=f(S[k]);save();thMarks()}});
+}
+drawSet();
+const thMarks=()=>{$('tL').style.left=$('tR').style.left=(S.th*100)+'%'};thMarks();
+
+const setMode=m=>{S.mode=m;save();$('mHead').classList.toggle('sel',m==='head');$('mIris').classList.toggle('sel',m==='iris');$('sMode').textContent='โหมด: '+(m==='head'?'ขยับหัว':'ลูกตา');cx=null};
+$('mHead').onclick=()=>setMode('head');$('mIris').onclick=()=>setMode('iris');
+$('reset').onclick=()=>{S={...DEF,mode:S.mode};save();drawSet();thMarks()};
+
+// targets
+let score=0,on=0;
+$('targets').innerHTML=Array.from({length:6},(_,i)=>`<button class="tg" data-i="${i}">เป้า ${i+1}</button>`).join('');
+const tgs=[...document.querySelectorAll('.tg')];
+const nextT=()=>{tgs[on].classList.remove('on');let n;do n=Math.floor(Math.random()*6);while(n===on);on=n;tgs[on].classList.add('on')};
+tgs[0].classList.add('on');
+tgs.forEach(b=>b.onclick=()=>{if(+b.dataset.i===on){score++;$('score').textContent=score;nextT()}});
+
+// communication board
+const PH=['ใช่','ไม่ใช่','หิวน้ำ','หิวข้าว','อยากเข้าห้องน้ำ','เจ็บ / ไม่สบาย','ร้อน','หนาว','ขอบคุณ','ช่วยด้วย','อยากนอน','เรียกคนมาหน่อย'];
+$('phr').innerHTML=PH.map(p=>`<button data-p="${p}">${p}</button>`).join('');
+$('phr').onclick=e=>{const b=e.target.closest('button');if(b){$('out').value=b.dataset.p;say(b.dataset.p)}};
+const TH='ก ข ค ฆ ง จ ฉ ช ซ ญ ด ต ถ ท ธ น บ ป ผ ฝ พ ฟ ภ ม ย ร ล ว ศ ษ ส ห ฬ อ ฮ ะ า ิ ี ึ ื ุ ู เ แ โ ใ ไ ั ำ ็ ่ ้ ๊ ๋ ์ ๆ'.split(' ');
+const EN='A B C D E F G H I J K L M N O P Q R S T U V W X Y Z 0 1 2 3 4 5 6 7 8 9 . , ?'.split(' ');
+let thai=true;
+const drawKb=()=>{$('kb').innerHTML=(thai?TH:EN).map(k=>`<button data-k="${k}">${k}</button>`).join('')};drawKb();
+$('kbMode').onclick=()=>{thai=!thai;drawKb()};
+$('kb').onclick=e=>{const b=e.target.closest('button');if(b)$('out').value+=b.dataset.k};
+$('bs').onclick=()=>{$('out').value=[...$('out').value].slice(0,-1).join('')};
+$('sp').onclick=()=>{$('out').value+=' '};
+$('clr').onclick=()=>{$('out').value=''};
+function say(t){try{if(!t)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=/[ก-๙]/.test(t)?'th-TH':'en-US';speechSynthesis.speak(u)}catch(e){}}
+$('speak').onclick=()=>say($('out').value);
+$('up').onclick=()=>scrollBy({top:-innerHeight*.6,behavior:'smooth'});
+$('down').onclick=()=>scrollBy({top:innerHeight*.6,behavior:'smooth'});
+
+/* ---------- tracking ---------- */
+const vid=$('vid'),cur=$('cur'),ring=$('ring'),tip=$('tip');
+let fl=null,running=false,lastT=-1,cx=null,cy=null,lastRaw=null;
+let px=innerWidth/2,py=innerHeight/2,hist=[],lock=null,closedAt=0,paused=false,clicks=0,hovEl=null;
+let cvs=null,ctx=null;
+
+$('start').onclick=async()=>{
+ if(running)return;
+ $('camMsg').textContent='กำลังโหลดโมเดล AI…';
+ try{
+  const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+  try{fl=await FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,opt('CPU'))}
+  $('camMsg').textContent='กำลังเปิดกล้อง…';
+  const st=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+  vid.srcObject=st;await vid.play();
+  cvs=document.createElement('canvas');vid.after(cvs);ctx=cvs.getContext('2d');
+  $('camMsg').remove();running=true;cur.style.display='block';$('start').textContent='กล้องทำงานอยู่';
+  setTimeout(()=>{cx=null},800);
+  requestAnimationFrame(loop);
+ }catch(e){
+  $('camMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message)+' — ลองเปิดไฟล์นี้ด้วย Chrome บนคอมพิวเตอร์';
+ }
+};
+
+function raw(L){
+ if(S.mode==='head')return[L[1].x,L[1].y];
+ const eye=(c,a,b,t,d)=>[(L[c].x-L[a].x)/(L[b].x-L[a].x),(L[c].y-L[t].y)/((L[d].y-L[t].y)||1e-3)];
+ const r=eye(468,33,133,159,145),l=eye(473,362,263,386,374);
+ return[(r[0]+l[0])/2,(r[1]+l[1])/2];
+}
+const center=()=>{if(lastRaw){cx=lastRaw[0];cy=lastRaw[1];px=innerWidth/2;py=innerHeight/2}};
+$('center').onclick=center;
+const togglePause=()=>{paused=!paused;document.body.classList.toggle('paused',paused);$('pause').textContent=paused?'เริ่มต่อ (P)':'หยุดชั่วคราว (P)';say(paused?'หยุดชั่วคราว':'เริ่มต่อ')};
+$('pause').onclick=togglePause;
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='c'||e.key==='C')center();if(e.key==='p'||e.key==='P')togglePause()});
+
+function click(x,y){
+ const el=document.elementFromPoint(x,y);
+ const r=document.createElement('div');r.className='rip';r.style.left=x+'px';r.style.top=y+'px';document.body.append(r);setTimeout(()=>r.remove(),600);
+ if(!el)return;
+ const t=el.closest('button,a,input,textarea,select,label')||el;
+ if(/INPUT|TEXTAREA|SELECT/.test(t.tagName))t.focus();
+ t.click();
+ clicks++;$('sClick').textContent='คลิกแล้ว '+clicks+' ครั้ง';
+}
+function hover(x,y){
+ const el=document.elementFromPoint(x,y);
+ const t=el&&el.closest('button,a,input[type=checkbox],textarea');
+ if(t!==hovEl){hovEl?.classList.remove('hov');hovEl=t;t?.classList.add('hov')}
+}
+function setRing(p,col){ring.style.strokeDashoffset=163.4*(1-Math.min(p,1));ring.style.stroke=col}
+function setTip(s){tip.style.display=s?'block':'none';tip.textContent=s||''}
+
+function drawPts(L){
+ cvs.width=vid.videoWidth;cvs.height=vid.videoHeight;ctx.clearRect(0,0,cvs.width,cvs.height);
+ if(!$('showCam').checked)return;
+ ctx.fillStyle='#4fb3e8';
+ for(const i of[1,33,133,159,145,362,263,386,374])ctx.fillRect(L[i].x*cvs.width-2,L[i].y*cvs.height-2,4,4);
+ ctx.fillStyle='#ff7a1a';
+ for(const i of[468,473])if(L[i]){ctx.beginPath();ctx.arc(L[i].x*cvs.width,L[i].y*cvs.height,4,0,7);ctx.fill()}
+}
+
+function loop(){
+ requestAnimationFrame(loop);
+ if(vid.currentTime===lastT)return;lastT=vid.currentTime;
+ const now=performance.now();
+ const res=fl.detectForVideo(vid,now);
+ const L=res.faceLandmarks?.[0];
+ if(!L){$('sFace').textContent='ไม่พบใบหน้า';ctx&&ctx.clearRect(0,0,cvs.width,cvs.height);return}
+ $('sFace').textContent=paused?'หยุดชั่วคราว':'พบใบหน้า ✓';
+ drawPts(L);
+ const bs={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+ const bl=bs.eyeBlinkLeft||0,br=bs.eyeBlinkRight||0,both=Math.min(bl,br);
+ $('bL').style.width=(bl*100)+'%';$('bR').style.width=(br*100)+'%';
+
+ // cursor
+ const W=innerWidth,H=innerHeight,r=raw(L);
+ if(both<0.25)lastRaw=r;
+ if(cx===null&&lastRaw)center();
+ const head=S.mode==='head',g=head?S.sens*1.2:S.sens*1.5,gy=head?1.5:2.2;
+ if(!lock&&both<0.25&&cx!==null){
+  const tx=Math.max(0,Math.min(W-1,W/2-(r[0]-cx)*W*g)),ty=Math.max(0,Math.min(H-1,H/2+(r[1]-cy)*H*g*gy));
+  const a=1-S.smooth;px+=(tx-px)*a;py+=(ty-py)*a;
+  hist.push([now,px,py]);while(hist.length&&now-hist[0][0]>400)hist.shift();
+ }
+ if(!lock&&both>=0.25){const h=hist.find(h=>now-h[0]<=150)||[0,px,py];lock=[h[1],h[2]];px=lock[0];py=lock[1]}
+ cur.style.transform=`translate(${px}px,${py}px)`;
+ if(!paused&&!lock){hover(px,py);
+  if($('edge').checked){if(py>H-40)scrollBy(0,14);else if(py<40)scrollBy(0,-14)}}
+
+ // blink -> click
+ if(both>=S.th){
+  if(!closedAt)closedAt=now;
+  const d=now-closedAt;
+  if(d>=S.pauseMs){setRing(1,'#8a9aab');setTip(paused?'ลืมตาเพื่อเริ่มต่อ':'ลืมตาเพื่อหยุดชั่วคราว')}
+  else if(d>S.maxMs){setRing(1,'#8a9aab');setTip('หลับค้างต่อเพื่อหยุด')}
+  else if(!paused){d>=S.minMs?(setRing(1,'#1fbf6a'),setTip('ลืมตาเพื่อคลิก')):(setRing(d/S.minMs,'#ff7a1a'),setTip(''))}
+ }else{
+  if(closedAt){
+   const d=now-closedAt;closedAt=0;
+   if(d>=S.pauseMs)togglePause();
+   else if(!paused&&d>=S.minMs&&d<=S.maxMs&&lock)click(lock[0],lock[1]);
+  }
+  setRing(0,'#ff7a1a');setTip('');
+  if(both<0.25)lock=null;
+ }
+}
+addEventListener('resize',()=>{px=Math.min(px,innerWidth);py=Math.min(py,innerHeight)});
+</script>
+</body>
+</html>

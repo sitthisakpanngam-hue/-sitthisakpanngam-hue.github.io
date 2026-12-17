@@ -75,6 +75,23 @@ header button{border-color:#10223a}
 </div></section>
 
 <style>
+.gm{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.gm a{display:block;min-height:120px;padding:18px;border-radius:18px;background:var(--deep);color:#fff;text-decoration:none;font-weight:700;font-size:21px}
+.gm a span{display:block;font-weight:400;font-size:15px;opacity:.85;margin-top:4px}
+.gm a.hov{outline-color:var(--acc)}
+</style>
+<section><div class="wrap">
+ <h2>เกม</h2>
+ <p>ฝึก AI ให้แม่นขึ้น หรือเล่นสนุกด้วยตา กล้องเปิดเองเมื่อเข้าเกม</p>
+ <div class="gm">
+  <a href="game.html">เกมจับดาว<span>ฝึก AI ให้รู้ว่าคุณมองตรงไหน เล่นก่อนเกมอื่น</span></a>
+  <a href="arcade.html">ยิงลูกโป่ง<span>มองแล้วกะพริบตายิง</span></a>
+  <a href="arcade.html">ตีตัวตุ่น<span>มองค้างเพื่อตี</span></a>
+  <a href="arcade.html">ยานหลบอุกกาบาต<span>มองซ้ายขวาบังคับยาน</span></a>
+ </div>
+</div></section>
+
+<style>
 .board{background:var(--card)}
 .phr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin:10px 0 18px}
 .phr button{min-height:76px;font-size:20px}
@@ -219,14 +236,15 @@ $('down').onclick=()=>scrollBy({top:innerHeight*.6,behavior:'smooth'});
 const vid=$('vid'),cur=$('cur'),ring=$('ring'),tip=$('tip'),cal=$('cal'),cdot=$('cdot'),cmsg=$('cmsg');
 let fl=null,running=false,lastT=-1,cx=null,cy=null,lastRaw=null,feat=null,calib=null,model=null;
 let px=innerWidth/2,py=innerHeight/2,hist=[],lock=null,closedAt=0,paused=false,clicks=0,hovEl=null;
-let cvs=null,ctx=null;
+let cvs=null,ctx=null,starting=false;
+setTimeout(()=>$('start').click(),300);
 try{model=JSON.parse(localStorage.getItem('eyeclick-model')||'null')}catch(e){}
 if(model)$('sAcc').textContent='ใช้ค่าที่ฝึกไว้';
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{const m=JSON.parse(localStorage.getItem('eyeclick-model')||'null');if(m){model=m;$('sAcc').textContent='โหลดค่าจากเกมแล้ว'}}catch(e){}}});
 setMode(S.mode);
 
 $('start').onclick=async()=>{
- if(running)return;
+ if(running||starting)return;starting=true;
  $('camMsg').textContent='กำลังโหลดโมเดล AI…';
  try{
   const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
@@ -242,7 +260,7 @@ $('start').onclick=async()=>{
   requestAnimationFrame(loop);
   if(S.mode==='gaze'&&!model)setTimeout(calibrate,1200);
  }catch(e){
-  $('camMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message);
+  starting=false;$('camMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message);
  }
 };
 

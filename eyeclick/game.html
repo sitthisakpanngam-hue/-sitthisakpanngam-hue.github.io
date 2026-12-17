@@ -17,7 +17,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
 #hud .p{background:rgba(0,0,0,.35);border-radius:99px;padding:4px 14px;font-weight:600}
 #hud .p b{color:var(--acc)}
 #hud button{pointer-events:auto;min-height:40px;padding:4px 14px;font-size:15px}
-#me{position:fixed;right:14px;bottom:14px;width:min(240px,38vw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:3px solid rgba(255,255,255,.5);background:#000}
+#me{cursor:pointer;position:fixed;right:14px;bottom:14px;width:min(240px,38vw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:3px solid rgba(255,255,255,.5);background:#000}
 #me video,#me canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 #me span{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;background:rgba(0,0,0,.55);padding:2px}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(6,10,28,.82)}
@@ -54,7 +54,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:2px}
   <li>ดาวหางที่วิ่งได้ ให้มองตามไปจนสุดทาง</li>
   <li>รอบละ 12 ดวง จบรอบ AI จะฝึกใหม่และบอกว่าแม่นขึ้นเท่าไร</li>
  </ol>
- <div class="row"><button id="go">เปิดกล้องและเริ่มเล่น</button><button class="ghost" id="wipe">ล้างข้อมูลที่ฝึกไว้</button></div>
+ <div class="row"><button id="go">เปิดกล้อง</button><button class="ghost" id="wipe">ล้างข้อมูลที่ฝึกไว้</button></div>
  <p id="introMsg" style="font-size:15px;opacity:.8"></p>
 </div></div>
 
@@ -109,19 +109,23 @@ const retrain=()=>{if(D.X.length>=60)model=fit(D.X,D.Y,D.X.length*0.02)};
 /* ---------- camera ---------- */
 let fl=null,lastT=-1,feat=null,open=false,gaze=null,faceOK=false,showDot=true;
 $('dotBtn').onclick=()=>{showDot=!showDot;$('dotBtn').textContent='จุดสายตา: '+(showDot?'เปิด':'ปิด')};
-$('go').onclick=async()=>{
- $('introMsg').textContent='กำลังโหลด AI และเปิดกล้อง…';
+let camP=null,camReady=false;
+const startCam=()=>camP||(camP=(async()=>{
+ $('introMsg').textContent='กำลังโหลด AI และเปิดกล้อง… (ถ้าเบราว์เซอร์ถาม ให้กดอนุญาต)';$('meMsg').textContent='กำลังเปิดกล้อง…';
  try{
   const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
   const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
   const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
   try{fl=await FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,opt('CPU'))}
   vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
-  await vid.play();
-  $('intro').style.display='none';
-  newRound();requestAnimationFrame(loop);
- }catch(e){$('introMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message)}
-};
+  await vid.play();camReady=true;
+  $('introMsg').textContent='กล้องพร้อมแล้ว ✓ ดูหน้าตัวเองในกรอบมุมขวาล่าง แล้วกดเริ่มเล่น';$('go').textContent='เริ่มเล่น';
+  requestAnimationFrame(loop);return true;
+ }catch(e){camP=null;$('introMsg').textContent='เปิดกล้องไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง กดรูปกล้องข้างช่องที่อยู่เว็บเพื่ออนุญาต แล้วลองอีกครั้ง':e.message);$('meMsg').textContent='แตะเพื่อเปิดกล้อง';return false}
+})());
+$('me').onclick=startCam;
+$('go').onclick=async()=>{if(await startCam()){$('intro').style.display='none';newRound()}};
+startCam();
 
 function sense(now){
  if(vid.currentTime===lastT)return;lastT=vid.currentTime;

@@ -47,10 +47,10 @@ header button{border-color:#10223a}
   <p>AI ตรวจจับใบหน้าและดวงตาจากกล้องเว็บแคม แทนเมาส์หรือการสัมผัส ประมวลผลในเครื่องทั้งหมด ไม่ส่งภาพไปที่ไหน</p>
   <div class="acts">
    <button id="start" class="pri">เปิดกล้องและเริ่ม</button>
-   <button id="center">ตั้งจุดกลาง (C)</button>
+   <button id="center">ตั้งจุดกลาง / สอบเทียบ (C)</button>
    <button id="pause">หยุดชั่วคราว (P)</button>
   </div>
-  <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span></div>
+  <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span><span class="pill" id="sAcc">ยังไม่สอบเทียบ</span></div>
  </div>
  <div>
   <div class="cam"><video id="vid" playsinline muted></video><div class="msg" id="camMsg">กด “เปิดกล้องและเริ่ม” แล้วอนุญาตให้ใช้กล้อง</div></div>
@@ -105,13 +105,15 @@ header button{border-color:#10223a}
 <section><div class="wrap">
  <h2>ปรับให้เข้ากับผู้ใช้</h2>
  <div class="modes" style="margin-bottom:18px">
-  <button id="mHead" class="sel">ขยับหัว (แม่นกว่า)</button>
-  <button id="mIris">มองด้วยลูกตา (ทดลอง)</button>
+  <button id="mHead" class="sel">ขยับหัว (ง่าย ไม่ต้องสอบเทียบ)</button>
+  <button id="mGaze">มองตาม (ต้องสอบเทียบ 13 จุด)</button>
+  <button id="calBtn">เริ่มสอบเทียบ</button>
  </div>
  <div class="set" id="set"></div>
  <div class="row">
   <label class="chk"><input type="checkbox" id="edge" checked> เลื่อนหน้าจอเมื่อเคอร์เซอร์ชิดขอบบน/ล่าง</label>
   <label class="chk"><input type="checkbox" id="showCam" checked> แสดงเส้นจุดบนใบหน้า</label>
+  <label class="chk"><input type="checkbox" id="snap" checked> ดูดเข้าปุ่มที่ใกล้ที่สุด</label>
  </div>
  <div class="row"><button id="up">▲ เลื่อนขึ้น</button><button id="down">▼ เลื่อนลง</button><button id="reset">คืนค่าเริ่มต้น</button></div>
 </div></section>
@@ -128,6 +130,7 @@ header button{border-color:#10223a}
   <li><b>นั่งหันหน้าตรงกล้อง</b>ห่างประมาณ 50–70 ซม. มีแสงส่องหน้า ไม่ย้อนแสง</li>
   <li><b>ตั้งจุดกลาง</b>มองกลางจอแล้วกด C หรือปุ่ม “ตั้งจุดกลาง” ทำซ้ำได้เมื่อเคอร์เซอร์เพี้ยน</li>
   <li><b>คลิก</b>หลับตาทั้งสองข้างค้างจนวงแหวนเป็นสีเขียว แล้วลืมตา การกะพริบตาปกติจะไม่นับเป็นคลิก</li>
+  <li><b>โหมดมองตาม</b>กด “เริ่มสอบเทียบ” แล้วมองจุดสีส้มทีละจุดโดยไม่ขยับหัว เมื่อเปลี่ยนท่านั่งหรือขยับจอ ให้สอบเทียบใหม่</li>
   <li><b>หยุด/เริ่ม โดยไม่ใช้มือ</b>หลับตาค้างนานกว่าค่า “หลับตาเพื่อหยุด” จะสลับหยุดชั่วคราว</li>
  </ul>
  <p style="opacity:.8;font-size:15px">หมายเหตุ: เว็บนี้ควบคุมได้เฉพาะภายในหน้านี้ ถ้าต้องการคุมเมาส์ทั้งเครื่องต้องใช้โปรแกรมบนคอมพิวเตอร์</p>
@@ -143,6 +146,16 @@ header button{border-color:#10223a}
 body.paused #cur .dot{background:#8a9aab}
 </style>
 <div id="cur"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="6"/><circle id="ring" cx="32" cy="32" r="26" fill="none" stroke="#ff7a1a" stroke-width="6" stroke-dasharray="163.4" stroke-dashoffset="163.4" stroke-linecap="round"/></svg><div class="dot"></div><div class="tip" id="tip"></div></div>
+
+<style>
+#cal{position:fixed;inset:0;z-index:100;background:var(--bg);display:none}
+#cmsg{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:20px;padding:0 20px;pointer-events:none}
+#cdot{position:absolute;width:44px;height:44px;margin:-22px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 6px rgba(255,122,26,.3)}
+#cdot::after{content:"";position:absolute;left:18px;top:18px;width:8px;height:8px;border-radius:50%;background:#fff}
+#cdot.go{animation:sh 1.8s ease-out forwards}
+@keyframes sh{0%{transform:scale(1.6)}40%{transform:scale(.6)}100%{transform:scale(.5)}}
+</style>
+<div id="cal"><div id="cmsg"></div><div id="cdot"></div></div>
 
 <script type="module">
 const $=i=>document.getElementById(i);
@@ -166,8 +179,10 @@ function drawSet(){
 drawSet();
 const thMarks=()=>{$('tL').style.left=$('tR').style.left=(S.th*100)+'%'};thMarks();
 
-const setMode=m=>{S.mode=m;save();$('mHead').classList.toggle('sel',m==='head');$('mIris').classList.toggle('sel',m==='iris');$('sMode').textContent='โหมด: '+(m==='head'?'ขยับหัว':'ลูกตา');cx=null};
-$('mHead').onclick=()=>setMode('head');$('mIris').onclick=()=>setMode('iris');
+if(S.mode!=='gaze')S.mode='head';
+const setMode=m=>{S.mode=m;save();$('mHead').classList.toggle('sel',m==='head');$('mGaze').classList.toggle('sel',m==='gaze');$('sMode').textContent='โหมด: '+(m==='head'?'ขยับหัว':'มองตาม');cx=null};
+$('mHead').onclick=()=>setMode('head');$('mGaze').onclick=()=>{setMode('gaze');if(!model)calibrate()};
+$('calBtn').onclick=()=>{setMode('gaze');calibrate()};
 $('reset').onclick=()=>{S={...DEF,mode:S.mode};save();drawSet();thMarks()};
 
 // targets
@@ -197,10 +212,13 @@ $('up').onclick=()=>scrollBy({top:-innerHeight*.6,behavior:'smooth'});
 $('down').onclick=()=>scrollBy({top:innerHeight*.6,behavior:'smooth'});
 
 /* ---------- tracking ---------- */
-const vid=$('vid'),cur=$('cur'),ring=$('ring'),tip=$('tip');
-let fl=null,running=false,lastT=-1,cx=null,cy=null,lastRaw=null;
+const vid=$('vid'),cur=$('cur'),ring=$('ring'),tip=$('tip'),cal=$('cal'),cdot=$('cdot'),cmsg=$('cmsg');
+let fl=null,running=false,lastT=-1,cx=null,cy=null,lastRaw=null,feat=null,calib=null,model=null;
 let px=innerWidth/2,py=innerHeight/2,hist=[],lock=null,closedAt=0,paused=false,clicks=0,hovEl=null;
 let cvs=null,ctx=null;
+try{model=JSON.parse(localStorage.getItem('eyeclick-model')||'null')}catch(e){}
+if(model)$('sAcc').textContent='ใช้ค่าสอบเทียบเดิม';
+setMode(S.mode);
 
 $('start').onclick=async()=>{
  if(running)return;
@@ -211,42 +229,97 @@ $('start').onclick=async()=>{
   const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
   try{fl=await FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,opt('CPU'))}
   $('camMsg').textContent='กำลังเปิดกล้อง…';
-  const st=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'}});
+  const st=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
   vid.srcObject=st;await vid.play();
   cvs=document.createElement('canvas');vid.after(cvs);ctx=cvs.getContext('2d');
   $('camMsg').remove();running=true;cur.style.display='block';$('start').textContent='กล้องทำงานอยู่';
   setTimeout(()=>{cx=null},800);
   requestAnimationFrame(loop);
+  if(S.mode==='gaze'&&!model)setTimeout(calibrate,1200);
  }catch(e){
-  $('camMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message)+' — ลองเปิดไฟล์นี้ด้วย Chrome บนคอมพิวเตอร์';
+  $('camMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message);
  }
 };
 
-function raw(L){
- if(S.mode==='head')return[L[1].x,L[1].y];
- const eye=(c,a,b,t,d)=>[(L[c].x-L[a].x)/(L[b].x-L[a].x),(L[c].y-L[t].y)/((L[d].y-L[t].y)||1e-3)];
+/* gaze features: iris position inside each eye (in the eye's own axis), head pose proxies, and the model's eye-look blendshapes */
+const BS=['eyeLookUpLeft','eyeLookDownLeft','eyeLookInLeft','eyeLookOutLeft','eyeLookUpRight','eyeLookDownRight','eyeLookInRight','eyeLookOutRight'];
+function features(L,bs){
+ const w=vid.videoWidth||640,h=vid.videoHeight||480,P=i=>[L[i].x*w,L[i].y*h];
+ const eye=(c,a,b,t,d)=>{const A=P(a),B=P(b),C=P(c),T=P(t),D=P(d),vx=B[0]-A[0],vy=B[1]-A[1],len=Math.hypot(vx,vy)||1,ux=vx/len,uy=vy/len,rx=C[0]-(A[0]+B[0])/2,ry=C[1]-(A[1]+B[1])/2,op=Math.hypot(D[0]-T[0],D[1]-T[1])/len;return[(rx*ux+ry*uy)/len,(-rx*uy+ry*ux)/len,op]};
  const r=eye(468,33,133,159,145),l=eye(473,362,263,386,374);
- return[(r[0]+l[0])/2,(r[1]+l[1])/2];
+ const ex=(r[0]+l[0])/2,ey=(r[1]+l[1])/2;
+ const E1=P(33),E2=P(263),N=P(1),d=Math.hypot(E2[0]-E1[0],E2[1]-E1[1])||1,mx=(E1[0]+E2[0])/2,my=(E1[1]+E2[1])/2;
+ const yaw=(N[0]-mx)/d,pitch=(N[1]-my)/d;
+ return[r[0],r[1],l[0],l[1],(r[2]+l[2])/2,ex*ex,ey*ey,ex*ey,yaw,pitch,yaw*yaw,pitch*pitch,L[1].x,L[1].y,d/w,...BS.map(k=>bs[k]||0)];
 }
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let m=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[m][i]))m=k;[M[i],M[m]]=[M[m],M[i]];const p=M[i][i]||1e-9;for(let k=i+1;k<n;k++){const f=M[k][i]/p;for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/(M[i][i]||1e-9)}return x}
+function fit(X,Y,lam){
+ const n=X.length,d=X[0].length,mu=Array(d).fill(0),sd=Array(d).fill(0);
+ X.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));
+ X.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));
+ for(let j=0;j<d;j++)sd[j]=Math.sqrt(sd[j])||1;
+ const D=d+1,A=Array.from({length:D},()=>Array(D).fill(0)),b=[Array(D).fill(0),Array(D).fill(0)];
+ X.forEach((r,i)=>{const z=[1,...r.map((v,j)=>(v-mu[j])/sd[j])];for(let p=0;p<D;p++){b[0][p]+=z[p]*Y[i][0];b[1][p]+=z[p]*Y[i][1];for(let q=0;q<D;q++)A[p][q]+=z[p]*z[q]}});
+ for(let p=1;p<D;p++)A[p][p]+=lam;
+ return{mu,sd,w:[solve(A,b[0]),solve(A,b[1])]};
+}
+const predict=(m,f)=>{const z=[1,...f.map((v,j)=>(v-m.mu[j])/m.sd[j])];return m.w.map(w=>w.reduce((s,wi,i)=>s+wi*z[i],0))};
+
+/* calibration: look at 13 dots, samples taken only while eyes are open */
+const PTS=[[.5,.5],[.08,.08],[.5,.08],[.92,.08],[.92,.5],[.92,.92],[.5,.92],[.08,.92],[.08,.5],[.29,.29],[.71,.29],[.71,.71],[.29,.71]];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+let calibrating=false;
+async function calibrate(){
+ if(calibrating)return;
+ if(!running){$('sAcc').textContent='เปิดกล้องก่อน แล้วค่อยสอบเทียบ';return}
+ calibrating=true;calib={X:[],Y:[],cur:null};
+ cal.style.display='block';cur.style.display='none';cdot.style.display='none';
+ cmsg.textContent='จัดท่านั่งให้สบาย หัวนิ่ง แล้วมองจุดสีส้มตามไปทีละจุด';
+ await wait(2500);cmsg.textContent='';cdot.style.display='block';
+ for(const [x,y] of PTS){
+  cdot.style.left=x*100+'%';cdot.style.top=y*100+'%';
+  cdot.classList.remove('go');void cdot.offsetWidth;cdot.classList.add('go');
+  calib.cur=null;await wait(800);calib.cur=[x,y];await wait(1200);calib.cur=null;
+ }
+ cal.style.display='none';cur.style.display='block';
+ const {X,Y}=calib;calib=null;calibrating=false;
+ if(X.length<80){$('sAcc').textContent='สอบเทียบไม่สำเร็จ หน้าหลุดกล้อง ลองใหม่';return}
+ model=fit(X,Y,X.length*0.02);
+ let e=0;X.forEach((f,i)=>{const p=predict(model,f);e+=Math.hypot((p[0]-Y[i][0])*innerWidth,(p[1]-Y[i][1])*innerHeight)});
+ e/=X.length;
+ $('sAcc').textContent='คลาดเคลื่อนประมาณ '+Math.round(e)+' px';
+ try{localStorage.setItem('eyeclick-model',JSON.stringify(model))}catch(e){}
+ say('สอบเทียบเสร็จแล้ว');
+}
+
+/* One Euro filter: steady when the eyes rest, quick when they jump */
+function OneEuro(){let xp=null,dxp=0,tp=0;return(x,t,mc,beta)=>{if(xp===null){xp=x;tp=t;return x}const dt=Math.max((t-tp)/1000,1e-3);tp=t;const a=c=>1/(1+1/(2*Math.PI*c*dt));dxp+=a(1)*((x-xp)/dt-dxp);xp+=a(mc+beta*Math.abs(dxp))*(x-xp);return xp}}
+const fx=OneEuro(),fy=OneEuro();
+
 const center=()=>{if(lastRaw){cx=lastRaw[0];cy=lastRaw[1];px=innerWidth/2;py=innerHeight/2}};
-$('center').onclick=center;
+const centerOrCal=()=>S.mode==='gaze'?calibrate():center();
+$('center').onclick=centerOrCal;
 const togglePause=()=>{paused=!paused;document.body.classList.toggle('paused',paused);$('pause').textContent=paused?'เริ่มต่อ (P)':'หยุดชั่วคราว (P)';say(paused?'หยุดชั่วคราว':'เริ่มต่อ')};
 $('pause').onclick=togglePause;
-addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='c'||e.key==='C')center();if(e.key==='p'||e.key==='P')togglePause()});
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;if(e.key==='c'||e.key==='C')centerOrCal();if(e.key==='p'||e.key==='P')togglePause()});
 
-function click(x,y){
- const el=document.elementFromPoint(x,y);
- const r=document.createElement('div');r.className='rip';r.style.left=x+'px';r.style.top=y+'px';document.body.append(r);setTimeout(()=>r.remove(),600);
- if(!el)return;
- const t=el.closest('button,a,input,textarea,select,label')||el;
+const CL='button,a,input[type=checkbox],textarea';
+function target(x,y){
+ const el=document.elementFromPoint(x,y)?.closest(CL);
+ if(el||!$('snap').checked)return el||null;
+ let best=null,bd=S.mode==='gaze'?110:60;
+ for(const e of document.querySelectorAll(CL)){const r=e.getBoundingClientRect();if(!r.width||r.bottom<0||r.top>innerHeight)continue;const d=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));if(d<bd){bd=d;best=e}}
+ return best;
+}
+function hover(x,y){const t=target(x,y);if(t!==hovEl){hovEl?.classList.remove('hov');hovEl=t;t?.classList.add('hov')}}
+function click(x,y,el){
+ const t=el||document.elementFromPoint(x,y)?.closest(CL)||document.elementFromPoint(x,y);
+ if(t&&el){const r=t.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/2}
+ const rp=document.createElement('div');rp.className='rip';rp.style.left=x+'px';rp.style.top=y+'px';document.body.append(rp);setTimeout(()=>rp.remove(),600);
+ if(!t)return;
  if(/INPUT|TEXTAREA|SELECT/.test(t.tagName))t.focus();
  t.click();
  clicks++;$('sClick').textContent='คลิกแล้ว '+clicks+' ครั้ง';
-}
-function hover(x,y){
- const el=document.elementFromPoint(x,y);
- const t=el&&el.closest('button,a,input[type=checkbox],textarea');
- if(t!==hovEl){hovEl?.classList.remove('hov');hovEl=t;t?.classList.add('hov')}
 }
 function setRing(p,col){ring.style.strokeDashoffset=163.4*(1-Math.min(p,1));ring.style.stroke=col}
 function setTip(s){tip.style.display=s?'block':'none';tip.textContent=s||''}
@@ -255,9 +328,9 @@ function drawPts(L){
  cvs.width=vid.videoWidth;cvs.height=vid.videoHeight;ctx.clearRect(0,0,cvs.width,cvs.height);
  if(!$('showCam').checked)return;
  ctx.fillStyle='#4fb3e8';
- for(const i of[1,33,133,159,145,362,263,386,374])ctx.fillRect(L[i].x*cvs.width-2,L[i].y*cvs.height-2,4,4);
+ for(const i of[1,33,133,159,145,362,263,386,374])ctx.fillRect(L[i].x*cvs.width-3,L[i].y*cvs.height-3,6,6);
  ctx.fillStyle='#ff7a1a';
- for(const i of[468,473])if(L[i]){ctx.beginPath();ctx.arc(L[i].x*cvs.width,L[i].y*cvs.height,4,0,7);ctx.fill()}
+ for(const i of[468,473])if(L[i]){ctx.beginPath();ctx.arc(L[i].x*cvs.width,L[i].y*cvs.height,5,0,7);ctx.fill()}
 }
 
 function loop(){
@@ -270,25 +343,33 @@ function loop(){
  $('sFace').textContent=paused?'หยุดชั่วคราว':'พบใบหน้า ✓';
  drawPts(L);
  const bs={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
- const bl=bs.eyeBlinkLeft||0,br=bs.eyeBlinkRight||0,both=Math.min(bl,br);
+ const bl=bs.eyeBlinkLeft||0,br=bs.eyeBlinkRight||0,both=Math.min(bl,br),open=Math.max(bl,br)<0.3;
  $('bL').style.width=(bl*100)+'%';$('bR').style.width=(br*100)+'%';
 
- // cursor
- const W=innerWidth,H=innerHeight,r=raw(L);
- if(both<0.25)lastRaw=r;
+ const W=innerWidth,H=innerHeight;
+ if(open){feat=features(L,bs);lastRaw=[L[1].x,L[1].y];if(calib?.cur){calib.X.push(feat);calib.Y.push(calib.cur)}}
+ if(calibrating)return;
  if(cx===null&&lastRaw)center();
- const head=S.mode==='head',g=head?S.sens*1.2:S.sens*1.5,gy=head?1.5:2.2;
- if(!lock&&both<0.25&&cx!==null){
-  const tx=Math.max(0,Math.min(W-1,W/2-(r[0]-cx)*W*g)),ty=Math.max(0,Math.min(H-1,H/2+(r[1]-cy)*H*g*gy));
-  const a=1-S.smooth;px+=(tx-px)*a;py+=(ty-py)*a;
-  hist.push([now,px,py]);while(hist.length&&now-hist[0][0]>400)hist.shift();
+
+ if(!lock&&open){
+  let tx,ty;
+  if(S.mode==='gaze'&&model){
+   const p=predict(model,feat),mc=0.15+(1-S.smooth)*3;
+   tx=fx(p[0]*W,now,mc,0.004);ty=fy(p[1]*H,now,mc,0.004);
+  }else if(cx!==null){
+   const g=S.sens*1.2;
+   const hx=W/2-(lastRaw[0]-cx)*W*g,hy=H/2+(lastRaw[1]-cy)*H*g*1.5,a=1-S.smooth;
+   tx=px+(hx-px)*a;ty=py+(hy-py)*a;
+  }
+  if(tx!==undefined){px=Math.max(0,Math.min(W-1,tx));py=Math.max(0,Math.min(H-1,ty))}
+  hist.push([now,px,py,hovEl]);while(hist.length&&now-hist[0][0]>400)hist.shift();
  }
- if(!lock&&both>=0.25){const h=hist.find(h=>now-h[0]<=150)||[0,px,py];lock=[h[1],h[2]];px=lock[0];py=lock[1]}
+ if(!lock&&!open){const h=hist.find(h=>now-h[0]<=150)||[0,px,py,hovEl];lock=[h[1],h[2],h[3]];px=lock[0];py=lock[1]}
  cur.style.transform=`translate(${px}px,${py}px)`;
+ if(S.mode==='gaze'&&!model)setTip('กด “เริ่มสอบเทียบ” ก่อน');
  if(!paused&&!lock){hover(px,py);
   if($('edge').checked){if(py>H-40)scrollBy(0,14);else if(py<40)scrollBy(0,-14)}}
 
- // blink -> click
  if(both>=S.th){
   if(!closedAt)closedAt=now;
   const d=now-closedAt;
@@ -299,10 +380,10 @@ function loop(){
   if(closedAt){
    const d=now-closedAt;closedAt=0;
    if(d>=S.pauseMs)togglePause();
-   else if(!paused&&d>=S.minMs&&d<=S.maxMs&&lock)click(lock[0],lock[1]);
+   else if(!paused&&d>=S.minMs&&d<=S.maxMs&&lock)click(lock[0],lock[1],lock[2]);
   }
-  setRing(0,'#ff7a1a');setTip('');
-  if(both<0.25)lock=null;
+  setRing(0,'#ff7a1a');if(!(S.mode==='gaze'&&!model))setTip('');
+  if(open)lock=null;
  }
 }
 addEventListener('resize',()=>{px=Math.min(px,innerWidth);py=Math.min(py,innerHeight)});

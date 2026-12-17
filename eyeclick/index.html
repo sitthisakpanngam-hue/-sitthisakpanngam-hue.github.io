@@ -49,6 +49,7 @@ header button{border-color:#10223a}
    <button id="start" class="pri">เปิดกล้องและเริ่ม</button>
    <button id="center">ตั้งจุดกลาง / สอบเทียบ (C)</button>
    <button id="pause">หยุดชั่วคราว (P)</button>
+   <a class="btn" href="game.html" style="text-decoration:none;display:inline-flex;align-items:center;border-color:#10223a">🎮 เกมฝึก AI</a>
   </div>
   <div class="stat"><span class="pill" id="sFace">ยังไม่เปิดกล้อง</span><span class="pill" id="sMode">โหมด: ขยับหัว</span><span class="pill" id="sClick">คลิกแล้ว 0 ครั้ง</span><span class="pill" id="sAcc">ยังไม่สอบเทียบ</span></div>
  </div>
@@ -108,6 +109,7 @@ header button{border-color:#10223a}
   <button id="mHead" class="sel">ขยับหัว (ง่าย ไม่ต้องสอบเทียบ)</button>
   <button id="mGaze">มองตาม (ต้องสอบเทียบ 13 จุด)</button>
   <button id="calBtn">เริ่มสอบเทียบ</button>
+  <a class="btn pri" href="game.html" style="text-decoration:none;display:inline-flex;align-items:center">🎮 เกมฝึก AI ให้แม่นขึ้น</a>
  </div>
  <div class="set" id="set"></div>
  <div class="row">
@@ -130,6 +132,7 @@ header button{border-color:#10223a}
   <li><b>นั่งหันหน้าตรงกล้อง</b>ห่างประมาณ 50–70 ซม. มีแสงส่องหน้า ไม่ย้อนแสง</li>
   <li><b>ตั้งจุดกลาง</b>มองกลางจอแล้วกด C หรือปุ่ม “ตั้งจุดกลาง” ทำซ้ำได้เมื่อเคอร์เซอร์เพี้ยน</li>
   <li><b>คลิก</b>หลับตาทั้งสองข้างค้างจนวงแหวนเป็นสีเขียว แล้วลืมตา การกะพริบตาปกติจะไม่นับเป็นคลิก</li>
+  <li><b>ยังไม่แม่น?</b>เล่น “เกมฝึก AI” สัก 3–5 รอบ ค่าที่ฝึกได้จะใช้ในหน้านี้ทันที</li>
   <li><b>โหมดมองตาม</b>กด “เริ่มสอบเทียบ” แล้วมองจุดสีส้มทีละจุดโดยไม่ขยับหัว เมื่อเปลี่ยนท่านั่งหรือขยับจอ ให้สอบเทียบใหม่</li>
   <li><b>หยุด/เริ่ม โดยไม่ใช้มือ</b>หลับตาค้างนานกว่าค่า “หลับตาเพื่อหยุด” จะสลับหยุดชั่วคราว</li>
  </ul>
@@ -217,7 +220,8 @@ let fl=null,running=false,lastT=-1,cx=null,cy=null,lastRaw=null,feat=null,calib=
 let px=innerWidth/2,py=innerHeight/2,hist=[],lock=null,closedAt=0,paused=false,clicks=0,hovEl=null;
 let cvs=null,ctx=null;
 try{model=JSON.parse(localStorage.getItem('eyeclick-model')||'null')}catch(e){}
-if(model)$('sAcc').textContent='ใช้ค่าสอบเทียบเดิม';
+if(model)$('sAcc').textContent='ใช้ค่าที่ฝึกไว้';
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{const m=JSON.parse(localStorage.getItem('eyeclick-model')||'null');if(m){model=m;$('sAcc').textContent='โหลดค่าจากเกมแล้ว'}}catch(e){}}});
 setMode(S.mode);
 
 $('start').onclick=async()=>{
@@ -284,7 +288,10 @@ async function calibrate(){
  cal.style.display='none';cur.style.display='block';
  const {X,Y}=calib;calib=null;calibrating=false;
  if(X.length<80){$('sAcc').textContent='สอบเทียบไม่สำเร็จ หน้าหลุดกล้อง ลองใหม่';return}
- model=fit(X,Y,X.length*0.02);
+ let all={X:[],Y:[]};try{all=JSON.parse(localStorage.getItem('eyeclick-data')||'null')||all}catch(e){}
+ all.X.push(...X);all.Y.push(...Y);if(all.X.length>4000){all.X=all.X.slice(-4000);all.Y=all.Y.slice(-4000)}
+ try{localStorage.setItem('eyeclick-data',JSON.stringify(all))}catch(e){}
+ model=fit(all.X,all.Y,all.X.length*0.02);
  let e=0;X.forEach((f,i)=>{const p=predict(model,f);e+=Math.hypot((p[0]-Y[i][0])*innerWidth,(p[1]-Y[i][1])*innerHeight)});
  e/=X.length;
  $('sAcc').textContent='คลาดเคลื่อนประมาณ '+Math.round(e)+' px';

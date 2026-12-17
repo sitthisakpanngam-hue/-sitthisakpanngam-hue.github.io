@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เกมจับดาว ฝึก AI มองตาม</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#eef4ff;--acc:#ffc93c;--sky:#4fb3e8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1430;color:var(--ink);font:17px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif}
+#g{position:fixed;inset:0;width:100%;height:100%}
+button{font:inherit;font-weight:700;min-height:52px;padding:8px 20px;border-radius:14px;border:0;background:var(--acc);color:#1a1300;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.12);color:var(--ink)}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 14px;pointer-events:none}
+#hud .p{background:rgba(0,0,0,.35);border-radius:99px;padding:4px 14px;font-weight:600}
+#hud .p b{color:var(--acc)}
+#hud button{pointer-events:auto;min-height:40px;padding:4px 14px;font-size:15px}
+#me{position:fixed;right:14px;bottom:14px;width:min(240px,38vw);aspect-ratio:4/3;border-radius:14px;overflow:hidden;border:3px solid rgba(255,255,255,.5);background:#000}
+#me video,#me canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#me span{position:absolute;left:0;right:0;bottom:0;text-align:center;font-size:13px;background:rgba(0,0,0,.55);padding:2px}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(6,10,28,.82)}
+.card{max-width:560px;background:#16224a;border-radius:20px;padding:26px}
+.card h1{font-size:clamp(30px,6vw,44px);line-height:1.1;margin:0 0 .3em}
+.card ol{padding-left:1.2em}
+.bars{display:grid;gap:6px;margin:12px 0}
+.bars div{display:flex;gap:8px;align-items:center;font-size:15px}
+.bars i{height:16px;border-radius:8px;background:var(--sky)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="g"></canvas>
+
+<div id="hud">
+ <span class="p">รอบ <b id="hRound">1</b></span>
+ <span class="p">คะแนน <b id="hScore">0</b></span>
+ <span class="p">ดาว <b id="hStar">0</b>/12</span>
+ <span class="p">คลาดเคลื่อน <b id="hErr">–</b></span>
+ <span class="p">ข้อมูลฝึก <b id="hData">0</b></span>
+ <button class="ghost" id="dotBtn">จุดสายตา: เปิด</button>
+</div>
+
+<div id="me"><video id="vid" playsinline muted></video><canvas id="mc"></canvas><span id="meMsg">กล้องยังไม่เปิด</span></div>
+
+<div class="ov" id="intro"><div class="card">
+ <h1>เกมจับดาว</h1>
+ <p>ยิ่งเล่น AI ยิ่งรู้ว่าตาคุณมองตรงไหน ผลที่ฝึกได้จะถูกใช้ในหน้า EyeClick โดยอัตโนมัติ</p>
+ <ol>
+  <li>วางกล้องหรือมือถือให้นิ่ง หน้าอยู่กลางกรอบมุมขวาล่าง</li>
+  <li>มองดาวสีเหลืองที่โผล่ขึ้นมา มองค้างจนมันแตก</li>
+  <li>ดาวหางที่วิ่งได้ ให้มองตามไปจนสุดทาง</li>
+  <li>รอบละ 12 ดวง จบรอบ AI จะฝึกใหม่และบอกว่าแม่นขึ้นเท่าไร</li>
+ </ol>
+ <div class="row"><button id="go">เปิดกล้องและเริ่มเล่น</button><button class="ghost" id="wipe">ล้างข้อมูลที่ฝึกไว้</button></div>
+ <p id="introMsg" style="font-size:15px;opacity:.8"></p>
+</div></div>
+
+<div class="ov" id="sum" style="display:none"><div class="card">
+ <h1 id="sTitle">จบรอบ</h1>
+ <p id="sText"></p>
+ <div class="bars" id="bars"></div>
+ <div class="row"><button id="next">เล่นรอบต่อไป</button><a href="./" style="align-self:center;color:var(--acc)">กลับไปใช้ EyeClick</a></div>
+</div></div>
+
+<script type="module">
+const $=i=>document.getElementById(i);
+const cv=$('g'),g=cv.getContext('2d'),vid=$('vid'),mc=$('mc'),mx=mc.getContext('2d');
+let W=0,H=0;const fit2=()=>{const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0)};fit2();addEventListener('resize',fit2);
+
+/* ---------- saved data, shared with EyeClick ---------- */
+let D={X:[],Y:[]},model=null,rounds=[];
+try{D=JSON.parse(localStorage.getItem('eyeclick-data')||'null')||D}catch(e){}
+try{model=JSON.parse(localStorage.getItem('eyeclick-model')||'null')}catch(e){}
+try{rounds=JSON.parse(localStorage.getItem('eyeclick-rounds')||'[]')}catch(e){}
+const store=()=>{try{localStorage.setItem('eyeclick-data',JSON.stringify(D));localStorage.setItem('eyeclick-model',JSON.stringify(model));localStorage.setItem('eyeclick-rounds',JSON.stringify(rounds))}catch(e){}};
+$('hData').textContent=D.X.length;
+$('wipe').onclick=()=>{D={X:[],Y:[]};model=null;rounds=[];try{['eyeclick-data','eyeclick-model','eyeclick-rounds'].forEach(k=>localStorage.removeItem(k))}catch(e){}$('hData').textContent=0;$('introMsg').textContent='ล้างข้อมูลแล้ว เริ่มฝึกใหม่ได้'};
+
+/* ---------- same gaze model as EyeClick ---------- */
+const BS=['eyeLookUpLeft','eyeLookDownLeft','eyeLookInLeft','eyeLookOutLeft','eyeLookUpRight','eyeLookDownRight','eyeLookInRight','eyeLookOutRight'];
+function features(L,bs){
+ const w=vid.videoWidth||640,h=vid.videoHeight||480,P=i=>[L[i].x*w,L[i].y*h];
+ const eye=(c,a,b,t,d)=>{const A=P(a),B=P(b),C=P(c),T=P(t),Dd=P(d),vx=B[0]-A[0],vy=B[1]-A[1],len=Math.hypot(vx,vy)||1,ux=vx/len,uy=vy/len,rx=C[0]-(A[0]+B[0])/2,ry=C[1]-(A[1]+B[1])/2,op=Math.hypot(Dd[0]-T[0],Dd[1]-T[1])/len;return[(rx*ux+ry*uy)/len,(-rx*uy+ry*ux)/len,op]};
+ const r=eye(468,33,133,159,145),l=eye(473,362,263,386,374);
+ const ex=(r[0]+l[0])/2,ey=(r[1]+l[1])/2;
+ const E1=P(33),E2=P(263),N=P(1),d=Math.hypot(E2[0]-E1[0],E2[1]-E1[1])||1,mx2=(E1[0]+E2[0])/2,my=(E1[1]+E2[1])/2;
+ const yaw=(N[0]-mx2)/d,pitch=(N[1]-my)/d;
+ return[r[0],r[1],l[0],l[1],(r[2]+l[2])/2,ex*ex,ey*ey,ex*ey,yaw,pitch,yaw*yaw,pitch*pitch,L[1].x,L[1].y,d/w,...BS.map(k=>bs[k]||0)];
+}
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let i=0;i<n;i++){let m=i;for(let k=i+1;k<n;k++)if(Math.abs(M[k][i])>Math.abs(M[m][i]))m=k;[M[i],M[m]]=[M[m],M[i]];const p=M[i][i]||1e-9;for(let k=i+1;k<n;k++){const f=M[k][i]/p;for(let j=i;j<=n;j++)M[k][j]-=f*M[i][j]}}const x=Array(n).fill(0);for(let i=n-1;i>=0;i--){let s=M[i][n];for(let j=i+1;j<n;j++)s-=M[i][j]*x[j];x[i]=s/(M[i][i]||1e-9)}return x}
+function fit(X,Y,lam){
+ const n=X.length,d=X[0].length,mu=Array(d).fill(0),sd=Array(d).fill(0);
+ X.forEach(r=>r.forEach((v,j)=>mu[j]+=v/n));
+ X.forEach(r=>r.forEach((v,j)=>sd[j]+=(v-mu[j])**2/n));
+ for(let j=0;j<d;j++)sd[j]=Math.sqrt(sd[j])||1;
+ const Dn=d+1,A=Array.from({length:Dn},()=>Array(Dn).fill(0)),b=[Array(Dn).fill(0),Array(Dn).fill(0)];
+ X.forEach((r,i)=>{const z=[1,...r.map((v,j)=>(v-mu[j])/sd[j])];for(let p=0;p<Dn;p++){b[0][p]+=z[p]*Y[i][0];b[1][p]+=z[p]*Y[i][1];for(let q=0;q<Dn;q++)A[p][q]+=z[p]*z[q]}});
+ for(let p=1;p<Dn;p++)A[p][p]+=lam;
+ return{mu,sd,w:[solve(A,b[0]),solve(A,b[1])]};
+}
+const predict=(m,f)=>{const z=[1,...f.map((v,j)=>(v-m.mu[j])/m.sd[j])];return m.w.map(w=>w.reduce((s,wi,i)=>s+wi*z[i],0))};
+function OneEuro(){let xp=null,dxp=0,tp=0;return(x,t,mc2,beta)=>{if(xp===null){xp=x;tp=t;return x}const dt=Math.max((t-tp)/1000,1e-3);tp=t;const a=c=>1/(1+1/(2*Math.PI*c*dt));dxp+=a(1)*((x-xp)/dt-dxp);xp+=a(mc2+beta*Math.abs(dxp))*(x-xp);return xp}}
+const fx=OneEuro(),fy=OneEuro();
+const retrain=()=>{if(D.X.length>=60)model=fit(D.X,D.Y,D.X.length*0.02)};
+
+/* ---------- camera ---------- */
+let fl=null,lastT=-1,feat=null,open=false,gaze=null,faceOK=false,showDot=true;
+$('dotBtn').onclick=()=>{showDot=!showDot;$('dotBtn').textContent='จุดสายตา: '+(showDot?'เปิด':'ปิด')};
+$('go').onclick=async()=>{
+ $('introMsg').textContent='กำลังโหลด AI และเปิดกล้อง…';
+ try{
+  const {FaceLandmarker,FilesetResolver}=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',delegate:d},runningMode:'VIDEO',numFaces:1,outputFaceBlendshapes:true});
+  try{fl=await FaceLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){fl=await FaceLandmarker.createFromOptions(fs,opt('CPU'))}
+  vid.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'}});
+  await vid.play();
+  $('intro').style.display='none';
+  newRound();requestAnimationFrame(loop);
+ }catch(e){$('introMsg').textContent='เปิดไม่สำเร็จ: '+(e.name==='NotAllowedError'?'ไม่ได้รับอนุญาตให้ใช้กล้อง':e.message)}
+};
+
+function sense(now){
+ if(vid.currentTime===lastT)return;lastT=vid.currentTime;
+ const res=fl.detectForVideo(vid,now),L=res.faceLandmarks?.[0];
+ mc.width=vid.videoWidth;mc.height=vid.videoHeight;mx.clearRect(0,0,mc.width,mc.height);
+ if(!L){faceOK=false;open=false;$('meMsg').textContent='ไม่เห็นหน้า ขยับเข้ากลางกรอบ';return}
+ const bs={};(res.faceBlendshapes?.[0]?.categories||[]).forEach(c=>bs[c.categoryName]=c.score);
+ open=Math.max(bs.eyeBlinkLeft||0,bs.eyeBlinkRight||0)<0.35;
+ // face box guide
+ const xs=L.map(p=>p.x),cxF=(Math.min(...xs)+Math.max(...xs))/2,wF=Math.max(...xs)-Math.min(...xs);
+ faceOK=true;
+ $('meMsg').textContent=wF<0.18?'ขยับเข้าใกล้กล้องอีกนิด':Math.abs(cxF-0.5)>0.2?'ขยับหน้าไปไว้กลางกรอบ':open?'ดีมาก ✓':'กะพริบตา';
+ mx.fillStyle='#4fb3e8';for(const i of[33,133,362,263,159,145,386,374,1])mx.fillRect(L[i].x*mc.width-3,L[i].y*mc.height-3,6,6);
+ mx.fillStyle='#ffc93c';for(const i of[468,473]){mx.beginPath();mx.arc(L[i].x*mc.width,L[i].y*mc.height,6,0,7);mx.fill()}
+ if(open){feat=features(L,bs);if(model){const p=predict(model,feat);gaze=[fx(p[0]*W,now,1,0.004),fy(p[1]*H,now,1,0.004)]}}
+}
+
+/* ---------- game ---------- */
+const N=12,M=0.08;let round=rounds.length+1,score=0,count=0,T=null,errs=[],playing=false,pops=[],trail=[];
+const BG=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*1.6+.3]);
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function newRound(){count=0;errs=[];playing=true;$('hRound').textContent=round;$('hStar').textContent=0;spawn(performance.now())}
+function spawn(now){
+ const comet=count%3===2;
+ if(comet){const s=Math.random()<.5,y0=rnd(.15,.85),y1=rnd(.15,.85);T={type:'c',a:[s?M:1-M,y0],b:[s?1-M:M,y1],t0:now,dur:3200,errs:[]}}
+ else{let x,y;do{x=rnd(M,1-M);y=rnd(.12,1-M)}while(x>.7&&y>.7);T={type:'s',p:[x,y],t0:now,hold:0,last:now,errs:[]}}
+ trail=[];
+}
+function tpos(now){if(T.type==='s')return T.p;const k=Math.min(Math.max((now-T.t0)/T.dur,0),1),e=k<.5?2*k*k:1-(-2*k+2)**2/2;return[T.a[0]+(T.b[0]-T.a[0])*e,T.a[1]+(T.b[1]-T.a[1])*e]}
+function finish(now,hit){
+ const p=tpos(now),e=T.errs.length?T.errs.sort((a,b)=>a-b)[T.errs.length>>1]:null;
+ if(e!==null)errs.push(e);
+ const pts=hit?(e!==null&&e<80?20:10):5;score+=pts;$('hScore').textContent=score;
+ pops.push({x:p[0]*W,y:p[1]*H,t:now,txt:'+'+pts});
+ count++;$('hStar').textContent=count;$('hData').textContent=D.X.length;
+ if(count>=N)endRound();else spawn(now+300);
+}
+function endRound(){
+ playing=false;T=null;
+ const before=errs.length?Math.round(errs.reduce((a,b)=>a+b,0)/errs.length):null;
+ if(D.X.length>4000){D.X=D.X.slice(-4000);D.Y=D.Y.slice(-4000)}
+ retrain();
+ rounds.push(before);store();
+ $('sTitle').textContent='จบรอบ '+round;
+ const prev=rounds.length>1?rounds[rounds.length-2]:null;
+ $('sText').textContent=before===null?'AI เก็บข้อมูลรอบแรกแล้ว และเริ่มเดาสายตาคุณได้ตั้งแต่รอบหน้า (จุดสีฟ้า)':
+  'รอบนี้ AI เดาพลาดเฉลี่ย '+before+' px (ประมาณ '+(before/38).toFixed(1)+' ซม.)'+(prev?(before<prev?' แม่นขึ้นจากรอบก่อน '+(prev-before)+' px 🎉':' ยังไม่ดีขึ้น ลองให้หัวนิ่งกว่าเดิม'):'')+' ฝึกใหม่ด้วยข้อมูล '+D.X.length+' ชุดแล้ว';
+ const vals=rounds.filter(v=>v!==null),mxv=Math.max(...vals,1);
+ $('bars').innerHTML=rounds.map((v,i)=>v===null?'':`<div><span style="width:4.5em">รอบ ${i+1}</span><i style="width:${Math.max(4,v/mxv*70)}%"></i><span>${v} px</span></div>`).join('');
+ $('hErr').textContent=before===null?'–':before+' px';
+ $('sum').style.display='grid';round++;
+}
+$('next').onclick=()=>{$('sum').style.display='none';newRound()};
+
+function update(now){
+ if(!playing||!T||now<T.t0)return;
+ const p=tpos(now),age=now-T.t0;
+ if(T.type==='c'){
+  // sample against where the comet was ~120 ms ago: eyes lag a moving target
+  trail.push([now,p]);while(trail.length&&now-trail[0][0]>600)trail.shift();
+  const lag=trail.find(q=>now-q[0]<=120)?.[1]||p;
+  if(open&&feat&&age>400){D.X.push(feat);D.Y.push(lag);if(gaze)T.errs.push(Math.hypot(gaze[0]-lag[0]*W,gaze[1]-lag[1]*H))}
+  if(age>=T.dur)finish(now,true);
+  return;
+ }
+ const dt=now-T.last;T.last=now;
+ if(open&&feat&&age>450){
+  D.X.push(feat);D.Y.push(p);
+  if(gaze){const e=Math.hypot(gaze[0]-p[0]*W,gaze[1]-p[1]*H);T.errs.push(e);if(e<110)T.hold+=dt}else T.hold+=dt;
+ }
+ const need=model?600:1300;
+ if(T.hold>=need)finish(now,true);else if(age>3500)finish(now,false);
+}
+
+function star(x,y,r,rot){g.beginPath();for(let i=0;i<10;i++){const a=rot+i*Math.PI/5,rr=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr)}g.closePath()}
+function draw(now){
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#0b1430');gr.addColorStop(1,'#1d2f66');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ g.fillStyle='rgba(255,255,255,.6)';for(const [x,y,s] of BG)g.fillRect(x*W,y*H,s,s);
+ if(T&&now>=T.t0){
+  const [x,y]=tpos(now).map((v,i)=>v*(i?H:W)),r=Math.max(22,Math.min(W,H)*.035);
+  if(T.type==='c'){g.strokeStyle='rgba(255,201,60,.35)';g.lineWidth=r*.6;g.lineCap='round';g.beginPath();trail.forEach(([,q],i)=>i?g.lineTo(q[0]*W,q[1]*H):g.moveTo(q[0]*W,q[1]*H));g.stroke()}
+  g.shadowColor='#ffc93c';g.shadowBlur=30;g.fillStyle='#ffc93c';star(x,y,r,now/900);g.fill();g.shadowBlur=0;
+  g.fillStyle='#fff';g.beginPath();g.arc(x,y,4,0,7);g.fill();
+  if(T.type==='s'){const need=model?600:1300;g.strokeStyle='#fff';g.lineWidth=5;g.beginPath();g.arc(x,y,r*1.6,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(T.hold/need,1));g.stroke()}
+ }
+ if(gaze&&showDot&&model){g.fillStyle='rgba(79,179,232,.35)';g.beginPath();g.arc(gaze[0],gaze[1],26,0,7);g.fill();g.fillStyle='#4fb3e8';g.beginPath();g.arc(gaze[0],gaze[1],7,0,7);g.fill()}
+ pops=pops.filter(p=>now-p.t<900);
+ for(const p of pops){const k=(now-p.t)/900;g.globalAlpha=1-k;g.strokeStyle='#ffc93c';g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,20+k*60,0,7);g.stroke();g.fillStyle='#fff';g.font='700 26px "IBM Plex Sans Thai",sans-serif';g.textAlign='center';g.fillText(p.txt,p.x,p.y-30-k*30);g.globalAlpha=1}
+ if(playing&&!faceOK){g.fillStyle='#fff';g.font='600 22px "IBM Plex Sans Thai",sans-serif';g.textAlign='center';g.fillText('มองไม่เห็นหน้า ดูกรอบกล้องมุมขวาล่าง',W/2,H/2)}
+}
+function loop(now){requestAnimationFrame(loop);sense(now);update(now);draw(now)}
+draw(performance.now());
+</script>
+</body>
+</html>

@@ -56,6 +56,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
 <div class="hud" id="hud" hidden>
   <div id="coachBox"><canvas id="cc" width="300" height="400"></canvas><span>โค้ช</span></div>
   <div id="stats"><b id="score">0</b><small>คะแนน</small><div id="combo"></div><small id="kcal">0.0 kcal</small><small id="clock">0:00</small></div>
+  <div id="say"></div>
   <div id="cue"></div>
   <div id="gest"></div>
   <div id="judge"></div>
@@ -74,7 +75,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
 .ov h1{font-size:clamp(36px,9vw,52px);line-height:1.05;margin:8px 0 4px;font-weight:800}
 .ov h1 em{font-style:normal;color:var(--pink)}
 .ov p{margin:0 0 14px;opacity:.9}
-#hero{width:100%;height:clamp(180px,34vh,280px);display:block;border-radius:22px;background:var(--pink)}
+#hero{width:100%;height:clamp(170px,30vh,250px);display:block;border-radius:22px;background:var(--pink)}
 .rt{display:grid;gap:10px;margin:16px 0}
 .rt button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px 16px;background:#ffffff14;color:#fff;border:2px solid transparent}
 .rt button[aria-pressed=true]{border-color:var(--pink);background:#ff2d7826}
@@ -96,29 +97,119 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
 </style>
 
 <section class="ov" id="startOv"><div>
-  <canvas id="hero"></canvas>
-  <h1>เต้นตามโค้ช<br><em>กล้องจับท่าให้</em></h1>
-  <p>เปิดกล้องแล้วเต้นตามโค้ชที่มุมจอ ระบบดูท่าแขนขาของคุณทุกจังหวะ ให้คะแนน Perfect / Good พร้อมนับแคลอรี</p>
+  <div class="hello"><canvas id="hero"></canvas><div class="bub" id="homeBub"></div></div>
+  <h1 id="hi">สวัสดี</h1>
+  <p class="sub" id="dayLine"></p>
+  <div class="dash" id="dash"></div>
+  <div class="card tips" id="tips"></div>
+  <h2 class="sh">วันนี้แนะนำ</h2>
+  <div id="todayRec"></div>
+  <h2 class="sh">เลือกเพลง</h2>
   <div class="rt" id="routines"></div>
-  <div class="row">
-    <label for="weight">น้ำหนัก (กก.)</label><input id="weight" type="number" inputmode="decimal" min="30" max="200" value="55">
-    <label class="chk"><input type="checkbox" id="voice" checked>เสียงบอกท่า</label>
-  </div>
+  <label class="chk" style="margin:4px 0 14px"><input type="checkbox" id="voice" checked>เสียงโค้ชบอกท่า</label>
+  <input id="weight" type="hidden" value="55">
   <button class="go" id="startCam">เปิดกล้อง เริ่มเต้น</button>
-  <button class="alt" id="startFile">อัดคลิป / เลือกคลิปวิดีโอ ให้ระบบจับท่า</button>
+  <button class="alt" id="startFile">อัดคลิป / เลือกคลิป ให้ระบบจับท่า</button>
   <button class="alt" id="startNo">เต้นตามอย่างเดียว ไม่ใช้กล้อง</button>
-  <button class="alt" id="openPlan">แผนลดน้ำหนัก (อิงงานวิจัย)</button>
-  <button class="alt" id="openStats">ดูสถิติของฉัน</button>
   <input type="file" id="file" accept="video/*" hidden>
   <div id="msg"></div>
-  <p class="tip">เวอร์ชัน 7 · แผนลดน้ำหนัก + โหมดเกม + คำสั่งมือ + สถิติ · จอไม่ดับระหว่างเต้น</p>
-  <p class="tip">หยุดพักกลางเพลง: แบมือค้างไว้ครึ่งวินาที แล้วกำมือ ทำซ้ำเพื่อเล่นต่อ</p>
-  <p class="tip">วางมือถือให้กล้องเห็นตั้งแต่หัวถึงเข่า ถอยห่างราว 2 เมตร ที่ที่มีแสงพอ</p>
+  <div class="menu"><button id="openPlan">แผน</button><button id="openStats">สถิติ</button><button id="openProf">ข้อมูลฉัน</button><button id="openTut">วิธีเล่น</button></div>
+  <p class="tip" style="text-align:center">เวอร์ชัน 8 · ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
 </div></section>
+
+<style>
+.ov{background:var(--plum)}
+.hello{position:relative;margin-bottom:34px}
+.bub{position:absolute;left:14px;right:14px;bottom:-26px;background:#fff;color:var(--plum);border-radius:18px;padding:10px 16px;font-weight:600;font-size:16px;line-height:1.4;box-shadow:0 8px 24px #0007}
+.bub::before{content:'';position:absolute;top:-9px;left:50%;margin-left:-9px;border:9px solid transparent;border-bottom-color:#fff;border-top:0}
+.sub{opacity:.9;margin:0 0 6px}
+.dash{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.dash>div{background:#ffffff12;border-radius:18px;padding:12px 14px}
+.dash .wide{grid-column:1/-1}
+.dash b{display:block;font-size:30px;font-weight:800;line-height:1.1}
+.dash small{opacity:.85;font-size:14px}
+.dash .fire{background:#c6ff3d1f}.dash .fire b{color:var(--lime)}
+.note{font-size:14px;margin-top:6px;opacity:.95}
+.tips h3{margin:0 0 6px;font-size:17px}.tips ul{margin:0;padding-left:20px}.tips li{margin:5px 0;font-size:15px}
+.sh{font-size:21px;margin:24px 0 10px}
+.recC{background:var(--pink);border-radius:20px;padding:16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.recC b{font-size:21px;display:block;line-height:1.2}.recC small{opacity:.95}
+.recC button{background:#fff;color:var(--pink);font-weight:800;padding:0 22px;flex:none}
+.tag{font-style:normal;font-size:12px;background:var(--lime);color:var(--plum);border-radius:8px;padding:1px 7px;margin-left:6px;vertical-align:middle;font-weight:600}
+.menu{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:18px 0 8px}
+.menu button{background:#ffffff14;color:#fff;font-size:15px;padding:8px 2px}
+.f label.t{display:block;font-weight:600;margin:16px 0 6px}
+.f input[type=number],.f input[type=text]{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:12px;border:0;background:#fff;color:var(--plum)}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative}
+.pills input{position:absolute;opacity:0;width:1px;height:1px}
+.pills span{display:inline-block;padding:9px 16px;border-radius:22px;background:#ffffff1a;min-height:44px;line-height:26px;cursor:pointer}
+.pills input:checked+span{background:var(--pink);font-weight:600}
+.pills input:focus-visible+span{outline:3px solid var(--lime)}
+.err{color:#ff8fb1;min-height:24px;margin:10px 0}
+.wkG{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}
+.wkG div{background:#ffffff14;border-radius:12px;padding:8px 2px;text-align:center;font-size:12px;line-height:1.3}
+.wkG div.on{background:var(--pink)}.wkG b{display:block;font-size:15px}
+.warn{background:#ffb34726;border:2px solid #ffb347}
+.tut{display:grid;gap:10px;margin:14px 0}
+.tut .card{display:flex;gap:14px;align-items:flex-start}
+.tut .n{flex:none;width:40px;height:40px;border-radius:50%;background:var(--pink);display:grid;place-items:center;font-weight:800;font-size:18px}
+#say{position:absolute;left:12px;top:calc(max(12px,env(safe-area-inset-top)) + min(34vw,230px)*4/3 + 14px);max-width:min(62vw,300px);background:#fff;color:var(--plum);border-radius:16px;padding:8px 12px;font-weight:600;font-size:15px;line-height:1.35;box-shadow:0 6px 18px #0006}
+#say:empty,body.demo #say{display:none}
+#say.in{animation:sayIn .4s ease-out}
+@keyframes sayIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+#endQuote{background:#fff;color:var(--plum);border-radius:16px;padding:12px 16px;font-weight:600;text-align:center;margin:8px 0 0}
+</style>
+<section class="ov" id="profOv" hidden><div>
+  <h1>มาเริ่มกันเลย</h1>
+  <p>บอกข้อมูลนิดหน่อย โค้ชจะจัดแผนเต้นที่เหมาะกับคุณ ข้อมูลเก็บในเครื่องนี้เท่านั้น</p>
+  <form class="f" id="profF" novalidate>
+    <label class="t" for="pName">ชื่อเล่น</label><input type="text" id="pName" maxlength="20" placeholder="เช่น มิ้นท์">
+    <label class="t">เพศ</label>
+    <div class="pills"><label><input type="radio" name="sex" value="f" checked><span>หญิง</span></label><label><input type="radio" name="sex" value="m"><span>ชาย</span></label><label><input type="radio" name="sex" value="x"><span>ไม่ระบุ</span></label></div>
+    <div class="g2">
+      <div><label class="t" for="pAge">อายุ (ปี)</label><input type="number" id="pAge" inputmode="numeric" min="10" max="90"></div>
+      <div><label class="t" for="pH">ส่วนสูง (ซม.)</label><input type="number" id="pH" inputmode="decimal" min="120" max="220"></div>
+      <div><label class="t" for="pKg">น้ำหนัก (กก.)</label><input type="number" id="pKg" inputmode="decimal" step="0.1" min="25" max="250"></div>
+      <div><label class="t" for="pGk">น้ำหนักเป้าหมาย (ไม่บังคับ)</label><input type="number" id="pGk" inputmode="decimal" step="0.1" min="25" max="250"></div>
+    </div>
+    <label class="t">เป้าหมายหลัก</label>
+    <div class="pills"><label><input type="radio" name="goal" value="lose" checked><span>ลดน้ำหนัก</span></label><label><input type="radio" name="goal" value="tone"><span>กระชับ แข็งแรง</span></label><label><input type="radio" name="goal" value="health"><span>สุขภาพดี สนุก</span></label></div>
+    <label class="t">ตอนนี้ออกกำลังกายบ่อยแค่ไหน</label>
+    <div class="pills"><label><input type="radio" name="lvl" value="beg" checked><span>แทบไม่เคย</span></label><label><input type="radio" name="lvl" value="mid"><span>บ้าง 1–2 วัน/สัปดาห์</span></label><label><input type="radio" name="lvl" value="fit"><span>ประจำ 3+ วัน</span></label></div>
+    <label class="t">เต้นได้กี่วันต่อสัปดาห์</label>
+    <div class="pills"><label><input type="radio" name="days" value="3"><span>3 วัน</span></label><label><input type="radio" name="days" value="4"><span>4 วัน</span></label><label><input type="radio" name="days" value="5" checked><span>5 วัน</span></label><label><input type="radio" name="days" value="6"><span>6 วัน</span></label><label><input type="radio" name="days" value="7"><span>7 วัน</span></label></div>
+    <label class="t">มีเวลาวันละ</label>
+    <div class="pills"><label><input type="radio" name="mins" value="10"><span>10 นาที</span></label><label><input type="radio" name="mins" value="20"><span>20 นาที</span></label><label><input type="radio" name="mins" value="30" checked><span>30 นาที</span></label><label><input type="radio" name="mins" value="45"><span>45 นาที</span></label><label><input type="radio" name="mins" value="60"><span>60 นาที</span></label></div>
+    <label class="t">เรื่องสุขภาพ (เลือกได้หลายข้อ)</label>
+    <div class="pills"><label><input type="checkbox" name="cond" value="knee"><span>ปวดเข่า/ข้อ</span></label><label><input type="checkbox" name="cond" value="heart"><span>ความดัน/หัวใจ</span></label><label><input type="checkbox" name="cond" value="preg"><span>ตั้งครรภ์</span></label></div>
+    <div class="err" id="pErr"></div>
+    <button class="go" type="submit">ดูแผนของฉัน</button>
+  </form>
+</div></section>
+<section class="ov" id="recOv" hidden><div><div id="recBody"></div>
+  <button class="go" id="recGo" style="margin-top:16px">ไปหน้าแรก</button>
+  <button class="alt" id="recEdit">แก้ข้อมูล</button>
+</div></section>
+<section class="ov" id="tutOv" hidden><div>
+  <h1>วิธีเล่น<br><em>สำหรับมือใหม่</em></h1>
+  <div class="tut">
+    <div class="card"><div class="n">1</div><div><h3>ตั้งมือถือ</h3><p>ตั้งแนวตั้งพิงไว้ระดับเอว ถอยห่างราว 2 เมตร ให้กล้องเห็นตั้งแต่หัวถึงเข่า หันหน้าเข้าหาแสง</p></div></div>
+    <div class="card"><div class="n">2</div><div><h3>เลือกเพลงแล้วเปิดกล้อง</h3><p>กด "เปิดกล้อง เริ่มเต้น" แล้วกดอนุญาตกล้อง จอจะไม่ดับระหว่างเต้น</p></div></div>
+    <div class="card"><div class="n">3</div><div><h3>ดูโค้ชก่อน แล้วเต้นตาม</h3><p>ก่อนทุกท่า โค้ชจะขึ้นจอใหญ่ทำให้ดู แล้วนับ 3-2-1 เส้นบนตัวคุณเป็นสีเขียว = ท่าถูก สีชมพู = ปรับอีกนิด</p></div></div>
+    <div class="card"><div class="n">4</div><div><h3>หยุดพักด้วยมือ</h3><p>แบมือค้างไว้ครึ่งวินาที แล้วกำมือ เพลงจะหยุด ทำอีกครั้งเพื่อเล่นต่อ หรือกดปุ่ม ❚❚ ที่จอ</p></div></div>
+    <div class="card"><div class="n">5</div><div><h3>เกมตีลูกโป่ง</h3><p>ใช้มือตีลูกโป่ง ยกเข่าแตะดาว ย่อหลบเลเซอร์ เอียงหลบกำแพง ตีตอนวงแหวนหดพอดีได้ PERFECT</p></div></div>
+    <div class="card"><div class="n">6</div><div><h3>เริ่มเบาๆ ก่อน</h3><p>เหนื่อยพักได้ ดื่มน้ำบ่อยๆ หยุดทันทีถ้าเจ็บหน้าอก เวียนหัว หรือหายใจไม่ทัน</p></div></div>
+  </div>
+  <button class="go" id="tutGo">เข้าใจแล้ว เริ่มเลย</button>
+</div></section>
+
 
 <section class="ov" id="endOv" hidden><div>
   <div id="rank">A</div>
   <h1 style="text-align:center" id="endTitle">เยี่ยมมาก!</h1>
+  <p id="endQuote"></p>
   <div class="sum" id="sum"></div>
   <button class="go" id="again">เต้นอีกรอบ</button>
   <button class="alt" id="openStats2">ดูสถิติของฉัน</button>
@@ -277,10 +368,10 @@ const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function buildSegs(r){let s=0;const out=[];for(const [id,beats] of r.plan){const m=MOVES[id],rep=m.keys.length*m.kb;for(const [kind,b] of [['demo',Math.max(8,rep*2)],['count',3],['play',beats]]){out.push({m,start:s,beats:b,kind});s+=b}}return {segs:out,total:s}}
 const rDur=r=>(r.game?r.beats:buildSegs(r).total)*60/r.bpm;
 function drawRoutines(){
-  $('routines').innerHTML=ROUTINES.map((r,i)=>`<button aria-pressed="${i===rIdx}" data-i="${i}"><div><b>${r.name}</b><small>${r.sub} · ${r.bpm} BPM</small></div><span>${fmt(rDur(r))} นาที</span></button>`).join('');
+  $('routines').innerHTML=ROUTINES.map((r,i)=>`<button aria-pressed="${i===rIdx}" data-i="${i}"><div><b>${r.name}${globalThis.__rec&&globalThis.__rec.has(r.name)?'<i class="tag">แนะนำ</i>':''}</b><small>${r.sub} · ${r.bpm} BPM</small></div><span>${fmt(rDur(r))} นาที</span></button>`).join('');
 }
 drawRoutines();
-$('routines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rIdx=+b.dataset.i;drawRoutines()});
+$('routines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;globalThis.__picked=1;rIdx=+b.dataset.i;drawRoutines()});
 try{const w=localStorage.getItem('df_w');if(w)$('weight').value=w}catch(e){}
 
 // ---------- โค้ช (วาดเอง) ----------
@@ -322,8 +413,8 @@ function drawCoach(c,x,y,w,h,p,ph,bg){
 }
 
 // hero
-{const cv=$('hero'),r=cv.getBoundingClientRect(),dp=devicePixelRatio||1;cv.width=r.width*dp;cv.height=r.height*dp;const c=cv.getContext('2d');
- let t0=performance.now();const loop=now=>{requestAnimationFrame(loop);if($('startOv').hidden)return;const b=Math.max(0,now-t0)/480,k=MOVES.hips.keys,i=Math.floor(b)%2,f=b%1;
+{const cv=$('hero'),dp=devicePixelRatio||1;const c=cv.getContext('2d');
+ let t0=performance.now();const loop=now=>{requestAnimationFrame(loop);if($('startOv').hidden)return;{const rr=cv.getBoundingClientRect();if(rr.width&&Math.abs(cv.width-rr.width*dp)>2){cv.width=rr.width*dp;cv.height=rr.height*dp}}const b=Math.max(0,now-t0)/480,k=MOVES.hips.keys,i=Math.floor(b)%2,f=b%1;
  c.fillStyle='#ff2d78';c.fillRect(0,0,cv.width,cv.height);
  c.fillStyle='#ff5c97';for(let j=0;j<6;j++){c.beginPath();c.arc(cv.width*(.1+j*.17),cv.height*(.25+.5*(j%2)),cv.height*(.06+.04*Math.sin(b*Math.PI+j)),0,7);c.fill()}
  const ease=Math.min(1,f/.45);drawCoach(c,0,0,cv.width,cv.height*1.05,mixPose(k[1-i],k[i],ease*ease*(3-2*ease)),f)};requestAnimationFrame(loop)}
@@ -393,6 +484,7 @@ function begin(){
   try{localStorage.setItem('df_w',$('weight').value)}catch(e){}
   const r=ROUTINES[rIdx],{segs,total}=r.game?{segs:[{m:MOVES.warm,start:0,beats:r.beats,kind:'game'}],total:r.beats}:buildSegs(r);
   G={r,segs,total,spb:60/r.bpm,score:0,combo:0,maxC:0,cnt:{p:0,g:0,m:0},kcal:0,lastKey:null,best:0,okSeg:null,lastT:0,energy:0,prevPts:null,lm:null,lastVT:-1,spoken:-1,paused:false,done:false};
+  $('say').textContent='';
   $('startOv').hidden=true;$('endOv').hidden=true;$('hud').hidden=false;
   if(r.game){G.game=true;G.ev=buildGame(r.beats);G.body={cx:W/2,sy:H*.38,sc:H*.17,ny:null};G.fx=[]}
   $('coachBox').style.display=mode==='none'||r.game?'none':'';$('meter').style.display=mode==='none'?'none':'';
@@ -474,7 +566,7 @@ function loop(){
     if(key!==G.lastKey){judge();G.lastKey=key;G.best=pts?0:-1;G.okSeg=null}
     if(cp.frac>.3&&ch){M=match(ch,cp.target);if(M&&M.s>G.best){G.best=M.s}if(M)G.okSeg=M.ok}
     const met=cp.sg.m.met*(mode==='none'?1:.6+.6*G.energy);G.kcal+=met*(+$('weight').value||55)*dt/3600;
-    if(G.go!==cp.si){G.go=cp.si;pop('เริ่ม!','#c6ff3d')}
+    if(G.go!==cp.si){G.go=cp.si;pop('เริ่ม!','#c6ff3d');setSay(nextQuote())}
   }else if(G.lastKey!=null){judge();G.lastKey=null;G.okSeg=null}
   if(kind==='demo'&&G.spoken!==cp.si){G.spoken=cp.si;say('ท่าต่อไป '+cp.sg.m.name+' ดูโค้ชทำก่อน')}
   if(kind==='count'){const n=Math.ceil(cp.sg.beats-cp.bi);if(G.cn!==n){G.cn=n;pop(String(n),'#fff')}}
@@ -540,7 +632,7 @@ function finish(){
   {const pi=planInfo();items.push([Math.round(pi.min)+'/'+pi.target,'นาทีสัปดาห์นี้'])}
   wakeOff();
   $('sum').innerHTML=items.map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('');
-  $('hud').hidden=true;$('endOv').hidden=false;say('จบแล้ว เก่งมาก');
+  const q=nextQuote();$('endQuote').textContent='โค้ช: “'+q+'”';$('hud').hidden=true;$('endOv').hidden=false;say(q);
 }
 $('pauseB').onclick=togglePause;
 $('muteB').onclick=()=>{muted=!muted;master.gain.value=muted?0:.55;$('muteB').style.opacity=muted?.4:1};
@@ -684,6 +776,7 @@ function gameFrame(b,dt){
       B.cx+=(sx-B.cx)*.3;B.sy+=(sy-B.sy)*.3;B.sc+=(sc-B.sc)*.1;if(pts[0].v>.5)B.ny=pts[0].y;
     }
   }else G.energy*=.9;
+  {const qb=Math.floor(b/32);if(b>=0&&G.qb!==qb){G.qb=qb;setSay(nextQuote())}}
   if(b>=0)G.kcal+=7.3*(.5+.7*G.energy)*(+$('weight').value||55)*dt/3600;
 
   // อัปเดตเป้า
@@ -768,21 +861,21 @@ const STEPS=[['สัปดาห์ 1–2',150,'30 นาที × 5 วัน'
 function planInfo(){
   const h=loadH();let ps=loadJ(PK,null);if(!ps)ps=h.length?h[0].t:Date.now();
   const ws=weekStart(Date.now()),wi=Math.max(0,Math.round((ws-weekStart(ps))/6048e5));
-  const si=wi<2?0:wi<4?1:2,target=STEPS[si][1];
+  const ST=getSteps(),si=wi<2?0:wi<4?1:2,target=ST[si][1];
   const wk=h.filter(x=>x.t>=ws),min=wk.reduce((a,x)=>a+(+x.sec||0),0)/60,kcal=wk.reduce((a,x)=>a+(+x.kcal||0),0);
   const days=new Set(wk.map(x=>dk(x.t))).size,dow=(new Date().getDay()+6)%7,daysLeft=7-dow;
   const todayMin=h.filter(x=>dk(x.t)===dk(Date.now())).reduce((a,x)=>a+(+x.sec||0),0)/60;
-  const remain=Math.max(0,target-min),perDay=Math.min(60,Math.max(Math.ceil(target/5),Math.ceil(remain/daysLeft)));
+  const remain=Math.max(0,target-min),perDay=Math.min(60,Math.max(Math.ceil(target/(loadJ(PRK,null)?.days||5)),Math.ceil(remain/daysLeft)));
   const todayLeft=remain<=0?0:Math.min(remain,Math.max(0,perDay-todayMin));
   const allK=h.reduce((a,x)=>a+(+x.kcal||0),0);
   return {wi,si,target,min,kcal,days,todayMin,todayLeft,remain,allK};
 }
 function renderPlan(){
   const p=planInfo(),pct=Math.min(100,p.min/p.target*100);
-  $('wkCard').innerHTML=`<h3>สัปดาห์นี้ (สัปดาห์ที่ ${p.wi+1} ของแผน)</h3><b class="big">${Math.round(p.min)} / ${p.target} นาที</b><div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><p>เต้นแล้ว ${p.days}/5 วัน · ${p.kcal.toFixed(0)} kcal สัปดาห์นี้</p><p style="margin-top:6px;opacity:.8">เผาจากการเต้นรวมทั้งหมด ${p.allK.toFixed(0)} kcal เท่ากับไขมันไม่เกินราว ${(p.allK/7700).toFixed(2)} กก. (ของจริงมักน้อยกว่านี้)</p>`;
+  $('wkCard').innerHTML=`<h3>สัปดาห์นี้ (สัปดาห์ที่ ${p.wi+1} ของแผน)</h3><b class="big">${Math.round(p.min)} / ${p.target} นาที</b><div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><p>เต้นแล้ว ${p.days}/${loadJ(PRK,null)?.days||5} วัน · ${p.kcal.toFixed(0)} kcal สัปดาห์นี้</p><p style="margin-top:6px;opacity:.8">เผาจากการเต้นรวมทั้งหมด ${p.allK.toFixed(0)} kcal เท่ากับไขมันไม่เกินราว ${(p.allK/7700).toFixed(2)} กก. (ของจริงมักน้อยกว่านี้)</p>`;
   const rounds=Math.ceil(p.todayLeft/3.7);
   $('todayCard').innerHTML=p.remain<=0?`<h3>ครบเป้าสัปดาห์นี้แล้ว</h3><p>เก่งมาก! วันที่เหลือจะเต้นเพิ่มหรือพักก็ได้ เต้นเกินเป้ายิ่งช่วยลดน้ำหนัก</p>`:p.todayLeft<=0?`<h3>วันนี้ครบแล้ว</h3><p>เต้นไปแล้ว ${Math.round(p.todayMin)} นาที พรุ่งนี้มาต่อ ยังเหลืออีก ${Math.ceil(p.remain)} นาทีในสัปดาห์นี้</p>`:`<h3>วันนี้ควรเต้นอีก ~${Math.ceil(p.todayLeft)} นาที</h3><p>ประมาณ ${rounds} รอบ (เพลงละ 2–4 นาที) จะเลือกเพลงไหนสลับกันก็ได้ โหมดเกมก็นับ</p>`;
-  $('steps').innerHTML=STEPS.map((s,i)=>`<div class="${i===p.si?'now':''}"><span>${s[0]}<small style="display:block;opacity:.75;font-size:13px">${s[2]}</small></span><b>${s[1]} นาที/สัปดาห์</b></div>`).join('');
+  $('steps').innerHTML=getSteps().map((s,i)=>`<div class="${i===p.si?'now':''}"><span>${s[0]}<small style="display:block;opacity:.75;font-size:13px">${s[2]}</small></span><b>${s[1]} นาที/สัปดาห์</b></div>`).join('');
   renderWt();
 }
 function renderWt(){
@@ -811,6 +904,139 @@ async function wakeOn(){try{if('wakeLock' in navigator&&!wl){wl=await navigator.
 function wakeOff(){try{if(wl)wl.release()}catch(e){}wl=null}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&G&&!G.done&&!$('hud').hidden)wakeOn()});
 $('home').addEventListener('click',wakeOff);
+
+
+// ---------- โปรไฟล์ / หน้าแรก / คำพูดโค้ช ----------
+const PRK='df_prof',QK='df_qbag',TK='df_tut';
+const QUOTES=['ทุกก้าวที่เต้นวันนี้ คือการดูแลตัวเองที่ดีที่สุด','ไม่ต้องสมบูรณ์แบบ ขอแค่มาเต้นต่อเนื่อง','เหงื่อวันนี้ คือความภูมิใจของพรุ่งนี้','ร่างกายเราเก่งกว่าที่คิดเสมอ','น้ำหนักลดช้าไม่เป็นไร ขอแค่อย่าหยุด','เหนื่อยหน่อย แต่ใจฟูแน่นอน','เทียบกับตัวเองเมื่อวานพอ ไม่ต้องเทียบกับใคร','อีกนิดเดียว! ร่างกายกำลังเผาผลาญอยู่','ดื่มน้ำเยอะๆ นะ วันนี้เก่งมาก','ความสม่ำเสมอชนะทุกอย่าง','แค่ 10 นาทีก็นับ ทุกการขยับมีค่า','หายใจลึกๆ แล้วไปต่อกัน','ยิ้มหน่อย เต้นแล้วอารมณ์ดีขึ้นจริงนะ','เป้าหมายใหญ่ เริ่มจากวันนี้วันเดียว','ไม่มีวันไหนสายเกินไปที่จะเริ่ม','ตาชั่งไม่ได้บอกทุกอย่าง ดูแรงที่เพิ่มขึ้นด้วย','ทำได้ดีมาก! อีกรอบเดียวนะ','ลดหวานอีกนิด เต้นอีกหน่อย ผลจะมาเอง','เมื่อวานพลาดไม่เป็นไร วันนี้เริ่มใหม่ได้เสมอ','ทุกคอมโบคือหลักฐานว่าเราตั้งใจ','ร่างกายขอบคุณที่ดูแลมันวันนี้','เต้นให้สนุกก่อน แล้วผลลัพธ์จะตามมา','วันนี้เก่งกว่าตัวเองเมื่อวานแล้ว','ค่อยๆ ไป แต่ไปให้ถึง','อย่าลืมภูมิใจในตัวเองบ้างนะ','ทุกหยดเหงื่อพาเข้าใกล้เป้าหมาย','เลือกขยับแทนนั่งเฉยๆ เยี่ยมมาก','ใจสู้มาก! ขยับต่ออีกนิด','สุขภาพดีคือของขวัญที่ให้ตัวเองได้ทุกวัน','ร่างกายเปลี่ยนทีละนิดทุกวัน ไม่ต้องรีบ','เพลงนี้เป็นของเธอ เต้นให้สุด','มาตามนัดกับตัวเองแล้ว เก่งที่สุด','เพิ่มอีกรอบ จะใกล้เป้าเข้าไปอีก','เหนื่อยได้ พักได้ แต่อย่าเลิก','ความเปลี่ยนแปลงเริ่มจากนิสัยเล็กๆ ทุกวัน','ขาแรงขึ้น หายใจดีขึ้น รู้สึกไหม','ขอบคุณที่มาเต้นด้วยกันวันนี้','วันนี้ไฟแรงมาก! ลุยต่อ','กินให้พอ ไม่ต้องอด แค่เลือกให้ดีขึ้น','ทุกวันที่มาเต้น คือวันที่ชนะตัวเอง'];
+function nextQuote(){
+  let b=loadJ(QK,null);
+  if(!b||!Array.isArray(b.o)||b.o.length!==QUOTES.length||b.i>=b.o.length){
+    const last=b&&b.o?b.o[b.o.length-1]:-1,o=QUOTES.map((_,i)=>i);
+    for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[o[i],o[j]]=[o[j],o[i]]}
+    if(o[0]===last)[o[0],o[1]]=[o[1],o[0]];
+    b={o,i:0};
+  }
+  const q=QUOTES[b.o[b.i++]];saveJ(QK,b);return q;
+}
+function setSay(t){const s=$('say');s.textContent=t;s.classList.remove('in');void s.offsetWidth;s.classList.add('in')}
+const SCHED={3:[0,2,4],4:[0,1,3,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]},DN=['จ.','อ.','พ.','พฤ.','ศ.','ส.','อา.'];
+function recCalc(pr){
+  const m=pr.h/100,bmi=pr.kg/(m*m);
+  const cat=bmi<18.5?'น้ำหนักน้อย':bmi<23?'ปกติ':bmi<25?'น้ำหนักเกิน':bmi<30?'อ้วนระดับ 1':'อ้วนระดับ 2';
+  const minor=pr.age<18,low=bmi<18.5,goal=(minor||low)&&pr.goal==='lose'?'health':pr.goal;
+  const lv={beg:0,mid:1,fit:2}[pr.lvl]??0,start=[150,180,220][lv];
+  const final=Math.max(start,goal==='lose'?300:goal==='tone'?250:150);
+  const care=pr.cond.includes('heart')||pr.cond.includes('preg'),knee=pr.cond.includes('knee');
+  const list=care?['มือใหม่ เต้นสบาย']:knee?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์']:lv===0?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์','เกมตีลูกโป่ง']:lv===1?['คาร์ดิโอแดนซ์','เกมตีลูกโป่ง','HIIT แดนซ์ เบิร์นไว']:['HIIT แดนซ์ เบิร์นไว','เกมตีลูกโป่ง','คาร์ดิโอแดนซ์'];
+  const gBmi=pr.gk?pr.gk/(m*m):null;
+  return {bmi,cat,minor,low,goal,lv,start,final,care,knee,list,perDay:Math.ceil(start/pr.days),kcalWk:Math.round(5.5*pr.kg*start/60),gBmi};
+}
+function getSteps(){
+  const pr=loadJ(PRK,null);if(!pr)return STEPS;
+  const r=recCalc(pr),a=r.start,c=r.final,b=Math.round((a+c)/20)*10,d=pr.days;
+  return [['สัปดาห์ 1–2',a,Math.ceil(a/d)+' นาที × '+d+' วัน'],['สัปดาห์ 3–4',b,Math.ceil(b/d)+' นาที × '+d+' วัน'],['สัปดาห์ 5 ขึ้นไป',c,Math.ceil(c/d)+' นาที × '+d+' วัน']];
+}
+function todayPlan(pr,r){
+  const dow=(new Date().getDay()+6)%7,s=SCHED[pr.days]||SCHED[5],k=s.indexOf(dow);
+  return k<0?null:r.list[(k+Math.floor(Date.now()/6048e5))%r.list.length];
+}
+function weightNow(){const w=loadJ(WK,[]);const pr=loadJ(PRK,null);return w.length?w[w.length-1].kg:pr?pr.kg:55}
+function renderRec(){
+  const pr=loadJ(PRK,null);if(!pr)return;const r=recCalc(pr),s=SCHED[pr.days]||SCHED[5];
+  let k=0;const wk=DN.map((d,i)=>s.includes(i)?`<div class="on"><b>${d}</b>${esc(r.list[k++%r.list.length].split(' ')[0])}</div>`:`<div><b>${d}</b>พัก</div>`).join('');
+  const warn=[];
+  if(r.minor)warn.push('อายุต่ำกว่า 18 ปี เน้นขยับให้สนุกและแข็งแรง WHO แนะนำวัยรุ่นขยับเฉลี่ยวันละ 60 นาที (รวมทุกกิจกรรม) ไม่ควรตั้งเป้าลดน้ำหนักเองโดยไม่ปรึกษาผู้ปกครองหรือแพทย์');
+  if(r.low)warn.push('BMI ต่ำกว่าเกณฑ์อยู่แล้ว แผนจึงเน้นสุขภาพและความแข็งแรง ไม่เน้นลดน้ำหนัก กินให้เพียงพอด้วยนะ');
+  if(r.gBmi&&r.gBmi<18.5&&!r.low)warn.push('น้ำหนักเป้าหมายต่ำกว่าเกณฑ์สุขภาพ (BMI ต่ำกว่า 18.5) ลองตั้งเป้าที่ BMI 18.5–22.9 จะปลอดภัยกว่า');
+  if(r.care)warn.push('มีเรื่องความดัน/หัวใจ หรือตั้งครรภ์ ควรปรึกษาแพทย์ก่อนเริ่ม และเต้นแค่ระดับเบา–ปานกลาง ไม่เล่น HIIT');
+  if(r.knee)warn.push('ปวดเข่า: ย่อตื้นๆ ไม่ต้องกระโดด ทำท่าแจ็คแบบก้าวเท้าออกข้างแทน ถ้าเจ็บให้หยุด');
+  const short=r.perDay>pr.mins;
+  $('recBody').innerHTML=`<h1>แผนของ<br><em>${esc(pr.name||'คุณ')}</em></h1>
+  <div class="card"><h3>BMI ${r.bmi.toFixed(1)} · ${r.cat}</h3><p>ใช้เกณฑ์คนเอเชีย (ปกติ 18.5–22.9)</p></div>
+  ${warn.map(w=>`<div class="card warn"><p>${w}</p></div>`).join('')}
+  <div class="card"><h3>เป้าเวลาเต้น</h3><b class="big">${r.start} → ${r.final} นาที/สัปดาห์</b><p>เริ่ม ${pr.days} วัน/สัปดาห์ วันละราว ${r.perDay} นาที แล้วค่อยๆ เพิ่มทุก 2 สัปดาห์${r.goal==='lose'?' งานวิจัยพบว่าต้องเกิน 250 นาที/สัปดาห์น้ำหนักจึงลดชัด':''}</p>${short?`<p class="note" style="color:#ffb347">มีเวลาวันละ ${pr.mins} นาที ยังน้อยกว่าเป้า แบ่งเต้นเป็นช่วงสั้นๆ หลายรอบในวันเดียวได้ ทุกช่วงนับรวม</p>`:''}</div>
+  <div class="card"><h3>ตารางสัปดาห์นี้</h3><div class="wkG">${wk}</div></div>
+  <div class="card"><h3>เพลงที่เหมาะกับคุณ</h3><p>${r.list.map(esc).join(' · ')}</p><p class="note">เผาผลาญจากการเต้นราว ${r.kcalWk.toLocaleString()} kcal/สัปดาห์ (ค่าประมาณ)</p></div>
+  ${r.goal==='lose'?'<div class="card"><h3>ลดน้ำหนักให้ได้ผล</h3><p>เต้นอย่างเดียวช่วยได้ แต่ลดได้ชัดเมื่อคุมอาหารคู่กัน: ลดของหวาน น้ำหวาน ของทอด กินผักและโปรตีนให้พอ ไม่ต้องอดอาหาร</p></div>':''}`;
+}
+function streakInfo(h){
+  if(!h.length)return {st:0,gap:null,today:false,best:0};
+  const days=[...new Set(h.map(x=>dk(x.t)))],set=new Set(days);
+  const dayN=t=>{const d=new Date(t);d.setHours(0,0,0,0);return Math.round(d.getTime()/864e5)};
+  const nums=[...new Set(h.map(x=>dayN(x.t)))].sort((a,b)=>a-b);let best=1,run=1;
+  for(let i=1;i<nums.length;i++){run=nums[i]===nums[i-1]+1?run+1:1;best=Math.max(best,run)}
+  const gap=dayN(Date.now())-nums[nums.length-1];
+  return {st:streak(h),gap,today:gap===0,best};
+}
+function renderHome(){
+  const pr=loadJ(PRK,null),h=loadH(),si=streakInfo(h),p=planInfo(),kg=weightNow();
+  $('weight').value=kg;
+  $('homeBub').textContent='โค้ช: “'+nextQuote()+'”';
+  $('hi').textContent='สวัสดี '+(pr&&pr.name?pr.name:'');
+  let ps=loadJ(PK,null);if(!ps)ps=h.length?h[0].t:null;
+  const dayOf=ps?Math.floor((Date.now()-weekStart(ps))/864e5)+1:1;
+  $('dayLine').textContent=h.length?`วันที่ ${dayOf} ของแผน · ${TH_D[new Date().getDay()]} ${new Date().getDate()} ${TH_M[new Date().getMonth()]}`:'วันแรกของคุณ เริ่มเต้นรอบแรกกันเลย';
+  let sMsg;
+  if(!h.length)sMsg='เต้นวันนี้ เริ่มนับวันที่ 1';
+  else if(si.today)sMsg='วันนี้เต้นแล้ว เยี่ยมมาก! พรุ่งนี้มาต่อนะ';
+  else if(si.gap===1)sMsg=`วันนี้ยังไม่ได้เต้น เต้นวันนี้จะเป็นวันที่ ${si.st+1}`;
+  else sMsg=`ไม่ได้เต้นมา ${si.gap-1} วัน เลยเริ่มนับใหม่ ไม่เป็นไรนะ เริ่มวันนี้ได้เลย`;
+  const w=loadJ(WK,[]),dw=w.length>1?w[w.length-1].kg-w[0].kg:null;
+  $('dash').innerHTML=`<div class="wide fire"><small>เต้นติดต่อกัน</small><b>${si.st} วัน</b><div class="note">${sMsg}</div>${si.best>1?`<div class="note" style="opacity:.75">สถิติสูงสุด ${si.best} วัน</div>`:''}</div>
+  <div class="wide"><small>สัปดาห์นี้</small><b>${Math.round(p.min)} / ${p.target} นาที</b><div class="prog"><i style="width:${Math.min(100,p.min/p.target*100).toFixed(1)}%"></i></div><small>เต้น ${p.days} วัน · ${p.kcal.toFixed(0)} kcal</small></div>
+  <div><small>แคลอรีรวม</small><b>${p.allK.toFixed(0)}</b><small>kcal</small></div>
+  <div><small>น้ำหนัก</small><b>${esc(kg)}</b><small>${dw==null?'บันทึกในหน้าแผน':(dw<=0?'ลดไป ':'เพิ่ม ')+Math.abs(dw).toFixed(1)+' กก.'}</small></div>`;
+  // ทำยังไงให้สถิติเพิ่ม
+  const t=[],best=Math.max(0,...h.filter(x=>x.mode!=='none').map(x=>+x.acc||0)),lastW=w.length?w[w.length-1].t:0;
+  if(p.remain<=0)t.push('ครบเป้าสัปดาห์นี้แล้ว เต้นเพิ่มอีกได้ ยิ่งเกิน 250 นาทียิ่งช่วยลดน้ำหนัก');
+  else if(p.todayLeft>0)t.push(`เต้นอีก ~${Math.ceil(p.todayLeft)} นาที (ราว ${Math.ceil(p.todayLeft/3.7)} รอบ) จะครบเป้าของวันนี้`);
+  else t.push('เป้าวันนี้ครบแล้ว พรุ่งนี้เต้นต่อเพื่อให้ถึงเป้าสัปดาห์');
+  if(!si.today)t.push(h.length?`เต้นแค่ 1 รอบวันนี้ สตรีคจะเป็น ${si.gap===1?si.st+1:1} วัน`:'เต้นรอบแรกวันนี้ สตรีคจะเริ่มนับ');
+  const hi=Math.round(7.5*kg*rDur(ROUTINES[1])/3600);t.push(`อยากเผาเยอะขึ้น เลือก HIIT แดนซ์ ได้ราว ${hi} kcal/รอบ หรือเต้นต่อกันหลายรอบ`);
+  if(h.length&&best<70)t.push('อยากได้คะแนนสูง: ยกแขนให้สุดตามโค้ช ให้เส้นบนตัวเป็นสีเขียว');
+  else if(h.length)t.push('อยากได้คะแนนสูง: เต้นตรงจังหวะต่อเนื่อง คอมโบยาวคะแนนคูณได้ถึง 2 เท่า');
+  if(Date.now()-lastW>6048e5)t.push('ชั่งน้ำหนักแล้วบันทึกในหน้าแผน สัปดาห์ละครั้ง จะเห็นผลจริง');
+  $('tips').innerHTML='<h3>ทำยังไงให้ตัวเลขเพิ่ม</h3><ul>'+t.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
+  // วันนี้แนะนำ
+  globalThis.__rec=new Set();
+  if(pr){
+    const r=recCalc(pr),tp=todayPlan(pr,r);r.list.forEach(n=>globalThis.__rec.add(n));
+    const name=tp||r.list[0],ri=ROUTINES.findIndex(x=>x.name===name);
+    if(!globalThis.__picked&&ri>=0)rIdx=ri;
+    $('todayRec').innerHTML=`<div class="recC"><div><small>${tp?'ตามตารางวันนี้':'วันนี้เป็นวันพักตามแผน เต้นเบาๆ ได้'}</small><b>${esc(name)}</b><small>${fmt(rDur(ROUTINES[ri]))} นาที/รอบ</small></div><button id="recPlay" data-i="${ri}">เต้นเลย</button></div>`;
+  }else $('todayRec').innerHTML='';
+  drawRoutines();
+}
+$('todayRec').addEventListener('click',e=>{const b=e.target.closest('#recPlay');if(!b)return;globalThis.__picked=1;rIdx=+b.dataset.i;drawRoutines();$('startCam').scrollIntoView({behavior:'smooth',block:'center'});$('startCam').focus({preventScroll:true})});
+new MutationObserver(()=>{if(!$('startOv').hidden)renderHome()}).observe($('startOv'),{attributes:true,attributeFilter:['hidden']});
+function fillProf(){
+  const pr=loadJ(PRK,null);if(!pr)return;
+  $('pName').value=pr.name||'';$('pAge').value=pr.age;$('pH').value=pr.h;$('pKg').value=weightNow();$('pGk').value=pr.gk||'';
+  const set=(n,v)=>document.querySelectorAll(`#profF input[name=${n}]`).forEach(i=>i.checked=Array.isArray(v)?v.includes(i.value):i.value===String(v));
+  set('sex',pr.sex);set('goal',pr.goal);set('lvl',pr.lvl);set('days',pr.days);set('mins',pr.mins);set('cond',pr.cond);
+}
+function showOnly(id){for(const s of ['startOv','profOv','recOv','tutOv','statsOv','planOv','endOv'])$(s).hidden=s!==id;$(id).scrollTop=0;scrollTo(0,0)}
+$('profF').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=id=>parseFloat($(id).value),rv=n=>document.querySelector(`#profF input[name=${n}]:checked`)?.value;
+  const age=v('pAge'),h=v('pH'),kg=v('pKg'),gk=v('pGk');
+  if(!(age>=10&&age<=90))return $('pErr').textContent='ใส่อายุ 10–90 ปี';
+  if(!(h>=120&&h<=220))return $('pErr').textContent='ใส่ส่วนสูงเป็นเซนติเมตร เช่น 160';
+  if(!(kg>=25&&kg<=250))return $('pErr').textContent='ใส่น้ำหนักเป็นกิโลกรัม เช่น 58.5';
+  $('pErr').textContent='';
+  const pr={name:$('pName').value.trim().slice(0,20),sex:rv('sex'),age,h,kg,gk:gk>=25&&gk<=250?gk:null,goal:rv('goal'),lvl:rv('lvl'),days:+rv('days'),mins:+rv('mins'),cond:[...document.querySelectorAll('#profF input[name=cond]:checked')].map(i=>i.value),t:Date.now()};
+  saveJ(PRK,pr);
+  const w=loadJ(WK,[]);if(!w.length||Math.abs(w[w.length-1].kg-kg)>=.05){w.push({t:Date.now(),kg:Math.round(kg*10)/10});saveJ(WK,w)}
+  if(loadJ(PK,null)==null)saveJ(PK,weekStart(Date.now()));
+  renderRec();showOnly('recOv');
+});
+$('recGo').onclick=()=>showOnly(loadJ(TK,false)?'startOv':'tutOv');
+$('recEdit').onclick=()=>{fillProf();showOnly('profOv')};
+$('tutGo').onclick=()=>{saveJ(TK,true);showOnly('startOv')};
+$('openProf').onclick=()=>{fillProf();showOnly('profOv')};
+$('openTut').onclick=()=>showOnly('tutOv');
+if(!loadJ(PRK,null))showOnly('profOv');else renderHome();
 
 }
 </script>

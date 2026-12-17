@@ -45,6 +45,10 @@ video{display:none}
 #coachBox{transition:width .35s,left .35s,top .35s,transform .35s}
 body.demo #judge{top:52%}
 body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX(-50%)}
+#pauseMenu{position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);width:min(82vw,330px);background:#2a0f2ef2;border:2px solid #ffffff30;border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;pointer-events:auto;text-align:center;box-shadow:0 12px 40px #000a}
+#pauseMenu b{font-size:22px}#pauseMenu small{font-size:13px;opacity:.75}
+#pauseMenu button{background:#ffffff1f;color:#fff;font-size:17px;padding:10px}
+#pauseMenu .pmMain{background:var(--pink);font-weight:800}
 #ctrl{position:absolute;right:46px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #ctrl button{width:48px;background:#ffffff26;color:#fff;font-size:20px;backdrop-filter:blur(6px)}
 </style>
@@ -65,6 +69,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
     <div><div id="mname"></div><div id="next"></div></div>
   </div>
   <div id="meter"><i></i></div>
+  <div id="pauseMenu" hidden><b>หยุดพักอยู่</b><button id="pmResume" class="pmMain">เล่นต่อ</button><button id="pmRestart">เริ่มเพลงนี้ใหม่</button><button id="pmQuit">ออกไปหน้าแรก</button><small>ออกกลางเพลง ถ้าเต้นเกิน 30 วินาที จะบันทึกเวลาและแคลอรีที่ทำไปให้</small></div>
   <div id="ctrl"><button id="pauseB" aria-label="หยุดชั่วคราว">❚❚</button><button id="muteB" aria-label="ปิดเสียง">♪</button></div>
   <div id="bar"><i></i></div>
 </div>
@@ -106,6 +111,8 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <div id="todayRec"></div>
   <h2 class="sh">เลือกเพลง</h2>
   <div class="rt" id="routines"></div>
+  <h2 class="sh">เกม <small style="font-size:14px;font-weight:400;opacity:.8">เล่นเพื่อสนุก ไม่อยู่ในแผน</small></h2>
+  <div class="rt" id="games"></div>
   <label class="chk" style="margin:4px 0 14px"><input type="checkbox" id="voice" checked>เสียงโค้ชบอกท่า</label>
   <input id="weight" type="hidden" value="55">
   <button class="go" id="startCam">เปิดกล้อง เริ่มเต้น</button>
@@ -114,7 +121,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <input type="file" id="file" accept="video/*" hidden>
   <div id="msg"></div>
   <div class="menu"><button id="openPlan">แผน</button><button id="openStats">สถิติ</button><button id="openProf">ข้อมูลฉัน</button><button id="openTut">วิธีเล่น</button></div>
-  <p class="tip" style="text-align:center">เวอร์ชัน 8 · ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
+  <p class="tip" style="text-align:center">เวอร์ชัน 9 · ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
 </div></section>
 
 <style>
@@ -199,7 +206,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
     <div class="card"><div class="n">2</div><div><h3>เลือกเพลงแล้วเปิดกล้อง</h3><p>กด "เปิดกล้อง เริ่มเต้น" แล้วกดอนุญาตกล้อง จอจะไม่ดับระหว่างเต้น</p></div></div>
     <div class="card"><div class="n">3</div><div><h3>ดูโค้ชก่อน แล้วเต้นตาม</h3><p>ก่อนทุกท่า โค้ชจะขึ้นจอใหญ่ทำให้ดู แล้วนับ 3-2-1 เส้นบนตัวคุณเป็นสีเขียว = ท่าถูก สีชมพู = ปรับอีกนิด</p></div></div>
     <div class="card"><div class="n">4</div><div><h3>หยุดพักด้วยมือ</h3><p>แบมือค้างไว้ครึ่งวินาที แล้วกำมือ เพลงจะหยุด ทำอีกครั้งเพื่อเล่นต่อ หรือกดปุ่ม ❚❚ ที่จอ</p></div></div>
-    <div class="card"><div class="n">5</div><div><h3>เกมตีลูกโป่ง</h3><p>ใช้มือตีลูกโป่ง ยกเข่าแตะดาว ย่อหลบเลเซอร์ เอียงหลบกำแพง ตีตอนวงแหวนหดพอดีได้ PERFECT</p></div></div>
+    <div class="card"><div class="n">5</div><div><h3>เกมตีลูกโป่ง (ไม่บังคับ)</h3><p>ใช้มือตีลูกโป่ง ยกเข่าแตะดาว ย่อหลบเลเซอร์ เอียงหลบกำแพง ตีตอนวงแหวนหดพอดีได้ PERFECT</p></div></div>
     <div class="card"><div class="n">6</div><div><h3>เริ่มเบาๆ ก่อน</h3><p>เหนื่อยพักได้ ดื่มน้ำบ่อยๆ หยุดทันทีถ้าเจ็บหน้าอก เวียนหัว หรือหายใจไม่ทัน</p></div></div>
   </div>
   <button class="go" id="tutGo">เข้าใจแล้ว เริ่มเลย</button>
@@ -368,10 +375,12 @@ const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function buildSegs(r){let s=0;const out=[];for(const [id,beats] of r.plan){const m=MOVES[id],rep=m.keys.length*m.kb;for(const [kind,b] of [['demo',Math.max(8,rep*2)],['count',3],['play',beats]]){out.push({m,start:s,beats:b,kind});s+=b}}return {segs:out,total:s}}
 const rDur=r=>(r.game?r.beats:buildSegs(r).total)*60/r.bpm;
 function drawRoutines(){
-  $('routines').innerHTML=ROUTINES.map((r,i)=>`<button aria-pressed="${i===rIdx}" data-i="${i}"><div><b>${r.name}${globalThis.__rec&&globalThis.__rec.has(r.name)?'<i class="tag">แนะนำ</i>':''}</b><small>${r.sub} · ${r.bpm} BPM</small></div><span>${fmt(rDur(r))} นาที</span></button>`).join('');
+  const card=(r,i)=>`<button aria-pressed="${i===rIdx}" data-i="${i}"><div><b>${r.name}${globalThis.__rec&&globalThis.__rec.has(r.name)?'<i class="tag">แนะนำ</i>':''}</b><small>${r.sub} · ${r.bpm} BPM</small></div><span>${fmt(rDur(r))} นาที</span></button>`;
+  $('routines').innerHTML=ROUTINES.map((r,i)=>r.game?'':card(r,i)).join('');
+  if($('games'))$('games').innerHTML=ROUTINES.map((r,i)=>r.game?card(r,i):'').join('');
 }
 drawRoutines();
-$('routines').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;globalThis.__picked=1;rIdx=+b.dataset.i;drawRoutines()});
+for(const id of ['routines','games'])$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;globalThis.__picked=1;rIdx=+b.dataset.i;drawRoutines()});
 try{const w=localStorage.getItem('df_w');if(w)$('weight').value=w}catch(e){}
 
 // ---------- โค้ช (วาดเอง) ----------
@@ -484,7 +493,7 @@ function begin(){
   try{localStorage.setItem('df_w',$('weight').value)}catch(e){}
   const r=ROUTINES[rIdx],{segs,total}=r.game?{segs:[{m:MOVES.warm,start:0,beats:r.beats,kind:'game'}],total:r.beats}:buildSegs(r);
   G={r,segs,total,spb:60/r.bpm,score:0,combo:0,maxC:0,cnt:{p:0,g:0,m:0},kcal:0,lastKey:null,best:0,okSeg:null,lastT:0,energy:0,prevPts:null,lm:null,lastVT:-1,spoken:-1,paused:false,done:false};
-  $('say').textContent='';
+  $('say').textContent='';$('pauseMenu').hidden=true;
   $('startOv').hidden=true;$('endOv').hidden=true;$('hud').hidden=false;
   if(r.game){G.game=true;G.ev=buildGame(r.beats);G.body={cx:W/2,sy:H*.38,sc:H*.17,ny:null};G.fx=[]}
   $('coachBox').style.display=mode==='none'||r.game?'none':'';$('meter').style.display=mode==='none'?'none':'';
@@ -620,7 +629,7 @@ function drawSkeleton(ch,pts){
   const n=pts[0];if(n.v>.5){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,Math.hypot(ch[0].x-ch[3].x,ch[0].y-ch[3].y)*.35,0,7);ctx.stroke()}
 }
 function finish(){
-  judge();G.done=true;clearInterval(schedT);
+  judge();G.done=true;clearInterval(schedT);$('pauseMenu').hidden=true;
   const t=G.cnt.p+G.cnt.g+G.cnt.m,acc=t?(G.cnt.p+G.cnt.g*.6)/t:0;
   const rk=mode==='none'?'👏':acc>=.85?'S':acc>=.7?'A':acc>=.5?'B':'C';
   $('rank').textContent=rk;$('endTitle').textContent=mode==='none'?'เต้นจบแล้ว!':acc>=.7?'เยี่ยมมาก!':'ดีขึ้นทุกครั้ง สู้ๆ!';
@@ -649,10 +658,10 @@ const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'
 const TH_D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'],TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function streak(h){const days=new Set(h.map(x=>dk(x.t)));let d=new Date();if(!days.has(dk(d)))d.setDate(d.getDate()-1);let n=0;while(days.has(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
-function recordSession(){
+function recordSession(secOv){
   const h=loadH(),t=G.cnt.p+G.cnt.g+G.cnt.m,acc=t?(G.cnt.p+G.cnt.g*.6)/t:0;
   const prevBest=Math.max(0,...h.filter(x=>x.r===G.r.name&&x.mode!=='none').map(x=>x.score));
-  const rec={t:Date.now(),r:G.r.name,mode,score:G.score,kcal:+G.kcal.toFixed(1),sec:Math.round(G.total*G.spb),p:G.cnt.p,g:G.cnt.g,m:G.cnt.m,acc:Math.round(acc*100),maxC:G.maxC};
+  const rec={t:Date.now(),r:G.r.name,mode,score:G.score,kcal:+G.kcal.toFixed(1),sec:Math.round(secOv??G.total*G.spb),p:G.cnt.p,g:G.cnt.g,m:G.cnt.m,acc:Math.round(acc*100),maxC:G.maxC};
   h.push(rec);saveH(h);
   return {newBest:mode!=='none'&&G.score>0&&G.score>prevBest,streak:streak(h)};
 }
@@ -722,6 +731,7 @@ function gestUI(){
 function togglePause(){
   if(!G||G.done)return;
   G.paused=!G.paused;
+  $('pauseMenu').hidden=!G.paused;
   if(G.paused){ac.suspend();$('pauseB').textContent='▶';pop('หยุดพัก','#7fe0ff');say('หยุดพัก')}
   else{ac.resume();$('pauseB').textContent='❚❚';pop('ไปต่อ!','#c6ff3d');say('ไปต่อ')}
 }
@@ -874,7 +884,7 @@ function renderPlan(){
   const p=planInfo(),pct=Math.min(100,p.min/p.target*100);
   $('wkCard').innerHTML=`<h3>สัปดาห์นี้ (สัปดาห์ที่ ${p.wi+1} ของแผน)</h3><b class="big">${Math.round(p.min)} / ${p.target} นาที</b><div class="prog"><i style="width:${pct.toFixed(1)}%"></i></div><p>เต้นแล้ว ${p.days}/${loadJ(PRK,null)?.days||5} วัน · ${p.kcal.toFixed(0)} kcal สัปดาห์นี้</p><p style="margin-top:6px;opacity:.8">เผาจากการเต้นรวมทั้งหมด ${p.allK.toFixed(0)} kcal เท่ากับไขมันไม่เกินราว ${(p.allK/7700).toFixed(2)} กก. (ของจริงมักน้อยกว่านี้)</p>`;
   const rounds=Math.ceil(p.todayLeft/3.7);
-  $('todayCard').innerHTML=p.remain<=0?`<h3>ครบเป้าสัปดาห์นี้แล้ว</h3><p>เก่งมาก! วันที่เหลือจะเต้นเพิ่มหรือพักก็ได้ เต้นเกินเป้ายิ่งช่วยลดน้ำหนัก</p>`:p.todayLeft<=0?`<h3>วันนี้ครบแล้ว</h3><p>เต้นไปแล้ว ${Math.round(p.todayMin)} นาที พรุ่งนี้มาต่อ ยังเหลืออีก ${Math.ceil(p.remain)} นาทีในสัปดาห์นี้</p>`:`<h3>วันนี้ควรเต้นอีก ~${Math.ceil(p.todayLeft)} นาที</h3><p>ประมาณ ${rounds} รอบ (เพลงละ 2–4 นาที) จะเลือกเพลงไหนสลับกันก็ได้ โหมดเกมก็นับ</p>`;
+  $('todayCard').innerHTML=p.remain<=0?`<h3>ครบเป้าสัปดาห์นี้แล้ว</h3><p>เก่งมาก! วันที่เหลือจะเต้นเพิ่มหรือพักก็ได้ เต้นเกินเป้ายิ่งช่วยลดน้ำหนัก</p>`:p.todayLeft<=0?`<h3>วันนี้ครบแล้ว</h3><p>เต้นไปแล้ว ${Math.round(p.todayMin)} นาที พรุ่งนี้มาต่อ ยังเหลืออีก ${Math.ceil(p.remain)} นาทีในสัปดาห์นี้</p>`:`<h3>วันนี้ควรเต้นอีก ~${Math.ceil(p.todayLeft)} นาที</h3><p>ประมาณ ${rounds} รอบ (เพลงละ 2–4 นาที) จะเลือกเพลงไหนสลับกันก็ได้</p>`;
   $('steps').innerHTML=getSteps().map((s,i)=>`<div class="${i===p.si?'now':''}"><span>${s[0]}<small style="display:block;opacity:.75;font-size:13px">${s[2]}</small></span><b>${s[1]} นาที/สัปดาห์</b></div>`).join('');
   renderWt();
 }
@@ -928,7 +938,7 @@ function recCalc(pr){
   const lv={beg:0,mid:1,fit:2}[pr.lvl]??0,start=[150,180,220][lv];
   const final=Math.max(start,goal==='lose'?300:goal==='tone'?250:150);
   const care=pr.cond.includes('heart')||pr.cond.includes('preg'),knee=pr.cond.includes('knee');
-  const list=care?['มือใหม่ เต้นสบาย']:knee?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์']:lv===0?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์','เกมตีลูกโป่ง']:lv===1?['คาร์ดิโอแดนซ์','เกมตีลูกโป่ง','HIIT แดนซ์ เบิร์นไว']:['HIIT แดนซ์ เบิร์นไว','เกมตีลูกโป่ง','คาร์ดิโอแดนซ์'];
+  const list=care?['มือใหม่ เต้นสบาย']:knee?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์']:lv===0?['มือใหม่ เต้นสบาย','คาร์ดิโอแดนซ์']:lv===1?['คาร์ดิโอแดนซ์','HIIT แดนซ์ เบิร์นไว','มือใหม่ เต้นสบาย']:['HIIT แดนซ์ เบิร์นไว','คาร์ดิโอแดนซ์'];
   const gBmi=pr.gk?pr.gk/(m*m):null;
   return {bmi,cat,minor,low,goal,lv,start,final,care,knee,list,perDay:Math.ceil(start/pr.days),kcalWk:Math.round(5.5*pr.kg*start/60),gBmi};
 }
@@ -1037,6 +1047,23 @@ $('tutGo').onclick=()=>{saveJ(TK,true);showOnly('startOv')};
 $('openProf').onclick=()=>{fillProf();showOnly('profOv')};
 $('openTut').onclick=()=>showOnly('tutOv');
 if(!loadJ(PRK,null))showOnly('profOv');else renderHome();
+
+
+// ---------- เมนูตอนหยุด ----------
+function quitDance(){
+  if(!G||G.done)return;
+  const b=(ac.currentTime-G.t0)/G.spb-4,sec=Math.max(0,b)*G.spb;
+  G.done=true;clearInterval(schedT);try{ac.resume()}catch(e){}
+  try{speechSynthesis.cancel()}catch(e){}
+  if(sec>=30)recordSession(sec);
+  wakeOff();$('pauseMenu').hidden=true;$('hud').hidden=true;document.body.classList.remove('demo');
+  const st=vid.srcObject;if(st)st.getTracks().forEach(t=>t.stop());vid.srcObject=null;try{vid.pause()}catch(e){}
+  $('msg').textContent=sec>=30?'บันทึกที่เต้นไป '+fmt(sec)+' นาทีแล้ว':'';
+  showOnly('startOv');
+}
+$('pmResume').onclick=togglePause;
+$('pmRestart').onclick=()=>{$('pauseMenu').hidden=true;try{ac.resume()}catch(e){}begin()};
+$('pmQuit').onclick=quitDance;
 
 }
 </script>

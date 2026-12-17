@@ -49,6 +49,8 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
 #pauseMenu b{font-size:22px}#pauseMenu small{font-size:13px;opacity:.75}
 #pauseMenu button{background:#ffffff1f;color:#fff;font-size:17px;padding:10px}
 #pauseMenu .pmMain{background:var(--pink);font-weight:800}
+#pauseMenu .pmFin{background:#fff;color:var(--plum);font-weight:800}
+body.paused #say,body.paused #cue,body.paused #gest:empty{display:none}
 #ctrl{position:absolute;right:46px;bottom:max(40px,calc(env(safe-area-inset-bottom) + 30px));display:flex;flex-direction:column;gap:8px;pointer-events:auto}
 #ctrl button{width:48px;background:#ffffff26;color:#fff;font-size:20px;backdrop-filter:blur(6px)}
 </style>
@@ -69,8 +71,8 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
     <div><div id="mname"></div><div id="next"></div></div>
   </div>
   <div id="meter"><i></i></div>
-  <div id="pauseMenu" hidden><b>หยุดพักอยู่</b><button id="pmResume" class="pmMain">เล่นต่อ</button><button id="pmRestart">เริ่มเพลงนี้ใหม่</button><button id="pmQuit">ออกไปหน้าแรก</button><small>ออกกลางเพลง ถ้าเต้นเกิน 30 วินาที จะบันทึกเวลาและแคลอรีที่ทำไปให้</small></div>
-  <div id="ctrl"><button id="pauseB" aria-label="หยุดชั่วคราว">❚❚</button><button id="muteB" aria-label="ปิดเสียง">♪</button></div>
+  <div id="pauseMenu" hidden><b>หยุดพักอยู่</b><button id="pmResume" class="pmMain">เล่นต่อ</button><button id="pmRestart">เริ่มเพลงนี้ใหม่</button><button id="pmQuit" class="pmFin">เสร็จสิ้น กลับหน้าแรก</button><small>เต้นเกิน 30 วินาที จะบันทึกเวลาและแคลอรีที่ทำไปให้<br>เล่นต่อด้วยมือ: แบมือค้างไว้ แล้วกำมือ</small></div>
+  <div id="ctrl"><button id="finB" aria-label="เสร็จสิ้น">✕</button><button id="pauseB" aria-label="หยุดชั่วคราว">❚❚</button><button id="muteB" aria-label="ปิดเสียง">♪</button></div>
   <div id="bar"><i></i></div>
 </div>
 
@@ -121,7 +123,7 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <input type="file" id="file" accept="video/*" hidden>
   <div id="msg"></div>
   <div class="menu"><button id="openPlan">แผน</button><button id="openStats">สถิติ</button><button id="openProf">ข้อมูลฉัน</button><button id="openTut">วิธีเล่น</button></div>
-  <p class="tip" style="text-align:center">เวอร์ชัน 9 · ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
+  <p class="tip" style="text-align:center">เวอร์ชัน 10 · ข้อมูลทั้งหมดเก็บในเครื่องนี้เท่านั้น</p>
 </div></section>
 
 <style>
@@ -320,6 +322,9 @@ body.demo #coachBox{width:min(62vw,340px);left:50%;top:10vh;transform:translateX
   <div id="clrBox" hidden><button class="danger" id="clrYes">ลบเลย ย้อนคืนไม่ได้</button><button class="alt" id="clrNo">ไม่ลบ</button></div>
 </div></section>
 
+<script>
+(()=>{const V=10;if(!/github\.io$/.test(location.hostname))return;fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{if(d.v>V&&!location.search.includes('v='+d.v))location.replace(location.pathname+'?v='+d.v)}).catch(()=>{})})();
+</script>
 <script type="module">
 {
 const $=id=>document.getElementById(id);
@@ -493,7 +498,7 @@ function begin(){
   try{localStorage.setItem('df_w',$('weight').value)}catch(e){}
   const r=ROUTINES[rIdx],{segs,total}=r.game?{segs:[{m:MOVES.warm,start:0,beats:r.beats,kind:'game'}],total:r.beats}:buildSegs(r);
   G={r,segs,total,spb:60/r.bpm,score:0,combo:0,maxC:0,cnt:{p:0,g:0,m:0},kcal:0,lastKey:null,best:0,okSeg:null,lastT:0,energy:0,prevPts:null,lm:null,lastVT:-1,spoken:-1,paused:false,done:false};
-  $('say').textContent='';$('pauseMenu').hidden=true;
+  $('say').textContent='';$('pauseMenu').hidden=true;document.body.classList.remove('paused');
   $('startOv').hidden=true;$('endOv').hidden=true;$('hud').hidden=false;
   if(r.game){G.game=true;G.ev=buildGame(r.beats);G.body={cx:W/2,sy:H*.38,sc:H*.17,ny:null};G.fx=[]}
   $('coachBox').style.display=mode==='none'||r.game?'none':'';$('meter').style.display=mode==='none'?'none':'';
@@ -629,7 +634,7 @@ function drawSkeleton(ch,pts){
   const n=pts[0];if(n.v>.5){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,Math.hypot(ch[0].x-ch[3].x,ch[0].y-ch[3].y)*.35,0,7);ctx.stroke()}
 }
 function finish(){
-  judge();G.done=true;clearInterval(schedT);$('pauseMenu').hidden=true;
+  judge();G.done=true;clearInterval(schedT);$('pauseMenu').hidden=true;document.body.classList.remove('paused');
   const t=G.cnt.p+G.cnt.g+G.cnt.m,acc=t?(G.cnt.p+G.cnt.g*.6)/t:0;
   const rk=mode==='none'?'👏':acc>=.85?'S':acc>=.7?'A':acc>=.5?'B':'C';
   $('rank').textContent=rk;$('endTitle').textContent=mode==='none'?'เต้นจบแล้ว!':acc>=.7?'เยี่ยมมาก!':'ดีขึ้นทุกครั้ง สู้ๆ!';
@@ -731,7 +736,7 @@ function gestUI(){
 function togglePause(){
   if(!G||G.done)return;
   G.paused=!G.paused;
-  $('pauseMenu').hidden=!G.paused;
+  $('pauseMenu').hidden=!G.paused;document.body.classList.toggle('paused',G.paused);
   if(G.paused){ac.suspend();$('pauseB').textContent='▶';pop('หยุดพัก','#7fe0ff');say('หยุดพัก')}
   else{ac.resume();$('pauseB').textContent='❚❚';pop('ไปต่อ!','#c6ff3d');say('ไปต่อ')}
 }
@@ -1056,7 +1061,7 @@ function quitDance(){
   G.done=true;clearInterval(schedT);try{ac.resume()}catch(e){}
   try{speechSynthesis.cancel()}catch(e){}
   if(sec>=30)recordSession(sec);
-  wakeOff();$('pauseMenu').hidden=true;$('hud').hidden=true;document.body.classList.remove('demo');
+  wakeOff();$('pauseMenu').hidden=true;document.body.classList.remove('paused');$('hud').hidden=true;document.body.classList.remove('demo');
   const st=vid.srcObject;if(st)st.getTracks().forEach(t=>t.stop());vid.srcObject=null;try{vid.pause()}catch(e){}
   $('msg').textContent=sec>=30?'บันทึกที่เต้นไป '+fmt(sec)+' นาทีแล้ว':'';
   showOnly('startOv');
@@ -1064,6 +1069,7 @@ function quitDance(){
 $('pmResume').onclick=togglePause;
 $('pmRestart').onclick=()=>{$('pauseMenu').hidden=true;try{ac.resume()}catch(e){}begin()};
 $('pmQuit').onclick=quitDance;
+$('finB').onclick=()=>{if(G&&!G.done&&!G.paused)togglePause()};
 
 }
 </script>

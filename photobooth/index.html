@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Christmas Photo Booth</title>
+<meta name="claude:search" content="A Christmas photo booth web app with red velvet curtains, a wooden booth and a brass start button. Press it and the front camera counts down 3-2-1 and snaps four photos, then a printed black-and-white or colour photo strip slides out. Save the strip as an image or save a vertical video of the whole session.">
+<meta property="og:title" content="Christmas Photo Booth — ตู้ถ่ายรูปคริสต์มาส">
+<meta property="og:description" content="กดปุ่มทอง นับ 3-2-1 ถ่าย 4 ช็อต ได้แถบรูปขาวดำ/สี บันทึกรูปและวิดีโอได้">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Mitr:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--wall:#1b1210;--wood:#5a3420;--wood2:#3d2214;--red:#9e1424;--gold:#d9b25f;--paper:#f6f1e6;--ink:#f4ebe0}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% 30%,#3a2219 0,var(--wall) 70%);color:var(--ink);font:16px/1.5 Mitr,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:relative;max-width:560px;margin:0 auto;min-height:100svh;display:grid;grid-template-columns:28% 1fr;overflow:hidden}
+#curtain{background:repeating-linear-gradient(90deg,#6e0c18 0 6%,var(--red) 10%,#c3283a 14%,var(--red) 18%,#6e0c18 24%);box-shadow:inset -18px 0 30px #0009;position:relative}
+#curtain::after{content:"";position:absolute;inset:auto 0 0;height:40%;background:linear-gradient(#0000,#0006)}
+#booth{background:linear-gradient(90deg,var(--wood2),var(--wood) 12%,#6b4027 50%,var(--wood) 88%,var(--wood2));padding:18px 16px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;box-shadow:-10px 0 30px #000a}
+#sign{background:linear-gradient(#fffaf0,#efe4cc);color:#3a2418;font:44px/1 "Pinyon Script",cursive;padding:8px 22px 12px;border-radius:6px;border:3px solid var(--gold);box-shadow:0 0 24px #ffd98a55,0 4px 10px #0008;text-align:center;width:100%}
+#sign small{display:block;font:13px Mitr,sans-serif;color:#7a5a3e;margin-top:4px}
+#win{position:relative;width:100%;aspect-ratio:4/3;background:#111;border:10px solid #2a160d;border-radius:8px;box-shadow:inset 0 0 20px #000,0 0 0 3px var(--gold);overflow:hidden}
+#win video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+#win.bw video{filter:grayscale(1) contrast(1.15)}
+#hint{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:#e8dccb;font-size:15px}
+#count{position:absolute;inset:0;display:grid;place-items:center;font:500 120px/1 Mitr,sans-serif;color:#fff;text-shadow:0 4px 20px #000;pointer-events:none}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .5s}
+#flash.on{opacity:1;transition:none}
+#rec{position:absolute;top:8px;left:8px;width:12px;height:12px;border-radius:50%;background:#e22;display:none;animation:bl 1s infinite}
+@keyframes bl{50%{opacity:.2}}
+#thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+#thumbs div{aspect-ratio:4/3;background:#0004;border:2px solid #0006;border-radius:3px;background-size:cover;background-position:center}
+#go{width:96px;height:96px;border-radius:50%;border:6px solid #8a6a2c;background:radial-gradient(circle at 35% 30%,#fff6d8,var(--gold) 40%,#8a6626 90%);box-shadow:0 6px 0 #4b3412,0 10px 20px #000a;color:#3a2410;font-weight:500}
+#go:active{transform:translateY(4px);box-shadow:0 2px 0 #4b3412}
+#go:disabled{filter:grayscale(.6) brightness(.7)}
+.mode{display:flex;gap:6px;background:#0005;border-radius:99px;padding:4px}
+.mode button{border:0;border-radius:99px;padding:6px 16px;min-height:36px;background:none;color:var(--ink)}
+.mode button[aria-pressed=true]{background:var(--gold);color:#2a1a0c}
+#slot{width:80%;height:12px;background:#120a06;border-radius:6px;box-shadow:inset 0 3px 6px #000}
+#msg{font-size:13px;color:#d7c6b2;text-align:center;min-height:20px}
+</style>
+<main id="stage">
+  <div id="curtain" aria-hidden="true"></div>
+  <section id="booth">
+    <div id="sign">Photo Booth<small>ตู้ถ่ายรูปคริสต์มาส · 4 ช็อต</small></div>
+    <div id="win">
+      <video id="cam" playsinline muted autoplay></video>
+      <div id="hint">กดปุ่มทองด้านล่าง<br>เพื่อเปิดกล้องและเริ่มถ่าย</div>
+      <div id="count"></div>
+      <div id="flash"></div>
+      <div id="rec"></div>
+    </div>
+    <div id="thumbs"><div></div><div></div><div></div><div></div></div>
+    <div class="mode" id="mode1"><button data-m="bw" aria-pressed="true">ขาวดำ</button><button data-m="color" aria-pressed="false">สี</button></div>
+    <button id="go" aria-label="เริ่มถ่ายรูป">START</button>
+    <div id="msg"></div>
+    <div id="slot" aria-hidden="true"></div>
+  </section>
+</main>
+
+<style>
+#out{position:fixed;inset:0;background:#000c;display:none;flex-direction:column;align-items:center;overflow:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));z-index:5}
+#out.show{display:flex}
+#stripImg{width:min(78vw,340px);margin-top:8px;box-shadow:0 10px 40px #000;transform:translateY(-110%);transition:transform 2.6s cubic-bezier(.2,.7,.2,1)}
+#out.print #stripImg{transform:none}
+#acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px;max-width:420px}
+#acts button{min-height:46px;padding:0 18px;border-radius:99px;border:2px solid var(--gold);background:none;color:var(--ink)}
+#acts .main{background:var(--gold);color:#2a1a0c}
+#tip{font-size:13px;color:#cbb;text-align:center;margin-top:10px;max-width:340px}
+</style>
+<div id="out" role="dialog" aria-label="แถบรูปของคุณ">
+  <div class="mode" id="mode2"><button data-m="bw" aria-pressed="true">ขาวดำ</button><button data-m="color" aria-pressed="false">สี</button></div>
+  <img id="stripImg" alt="แถบรูป 4 ช็อต">
+  <div id="acts">
+    <button class="main" id="savePhoto">บันทึกรูป</button>
+    <button id="saveVideo">บันทึกวิดีโอ</button>
+    <button id="retake">ถ่ายใหม่</button>
+  </div>
+  <div id="tip">ถ้ากดบันทึกแล้วไม่มีอะไรเกิดขึ้น ให้กดค้างที่รูปแล้วเลือก “บันทึกรูปภาพ”</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const cam=$('cam'),win=$('win'),count=$('count'),flash=$('flash'),go=$('go'),msg=$('msg'),out=$('out'),img=$('stripImg');
+const SHOTS=4;
+let stream=null,mode='bw',shots=[],busy=false,stripURL='',videoBlob=null,videoExt='webm';
+let ac=null;
+const tone=(f,d,type='sine',v=.2)=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+const shutter=()=>{try{const n=ac.sampleRate*.12,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**3;const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}catch(e){}};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+
+function setMode(m){mode=m;win.classList.toggle('bw',m==='bw');document.querySelectorAll('.mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));if(shots.length===SHOTS)showStrip(false)}
+document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+setMode('bw');
+
+async function openCam(){
+  if(stream)return true;
+  if(!navigator.mediaDevices?.getUserMedia){msg.textContent='เบราว์เซอร์นี้เปิดกล้องไม่ได้ ลองเปิดใน Chrome หรือ Safari';return false}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+    cam.srcObject=stream;await cam.play();$('hint').style.display='none';return true;
+  }catch(e){msg.textContent='ไม่ได้รับอนุญาตให้ใช้กล้อง — กดอนุญาตกล้องแล้วลองใหม่';return false}
+}
+
+// crop centre 4:3, mirrored
+function drawCam(ctx,x,y,w,h){
+  const vw=cam.videoWidth,vh=cam.videoHeight;if(!vw)return;
+  let sw=vw,sh=vw*3/4;if(sh>vh){sh=vh;sw=vh*4/3}
+  ctx.save();ctx.translate(x+w,y);ctx.scale(-1,1);ctx.drawImage(cam,(vw-sw)/2,(vh-sh)/2,sw,sh,0,0,w,h);ctx.restore();
+}
+function toBW(c){const x=c.getContext('2d'),d=x.getImageData(0,0,c.width,c.height),p=d.data;for(let i=0;i<p.length;i+=4){let g=.3*p[i]+.59*p[i+1]+.11*p[i+2];g=(g-128)*1.18+128;p[i]=p[i+1]=p[i+2]=g<0?0:g>255?255:g}x.putImageData(d,0,0);return c}
+
+// ---- session video (vertical 720x1280) ----
+const rc=document.createElement('canvas');rc.width=720;rc.height=1280;const r=rc.getContext('2d');
+let recState={num:'',flash:0,strip:null,stripY:0,on:false},recorder=null,chunks=[];
+function drawRec(){
+  const g=r.createRadialGradient(360,400,50,360,640,900);g.addColorStop(0,'#3a2219');g.addColorStop(1,'#140c09');r.fillStyle=g;r.fillRect(0,0,720,1280);
+  r.fillStyle='#9e1424';for(let i=0;i<10;i++){r.globalAlpha=i%2?.75:1;r.fillRect(i*72,0,72,70)}r.globalAlpha=1;
+  r.fillStyle='#f6f1e6';r.font='86px "Pinyon Script"';r.textAlign='center';r.fillText('Photo Booth',360,200);
+  r.font='28px Mitr';r.fillStyle='#d9b25f';r.fillText('Merry Christmas',360,250);
+  if(recState.strip){
+    const s=recState.strip,h=900,w=h*s.width/s.height;
+    r.drawImage(s,360-w/2,300-(1-recState.stripY)*1000,w,h);
+  }else{
+    r.fillStyle='#d9b25f';r.fillRect(34,314,652,492);
+    r.save();if(mode==='bw')r.filter='grayscale(1) contrast(1.15)';drawCam(r,40,320,640,480);r.restore();
+    if(recState.num){r.fillStyle='#fff';r.font='500 220px Mitr';r.shadowColor='#000';r.shadowBlur=30;r.fillText(recState.num,360,640);r.shadowBlur=0}
+    shots.forEach((c,i)=>r.drawImage(c,40+i*164,850,148,111));
+    for(let i=shots.length;i<SHOTS;i++){r.strokeStyle='#ffffff44';r.lineWidth=3;r.strokeRect(40+i*164,850,148,111)}
+    if(recState.flash>0){r.fillStyle=`rgba(255,255,255,${recState.flash})`;r.fillRect(0,0,720,1280);recState.flash=Math.max(0,recState.flash-.06)}
+  }
+  if(recState.on)requestAnimationFrame(drawRec);
+}
+function startRec(){
+  chunks=[];videoBlob=null;recorder=null;
+  if(!window.MediaRecorder||!rc.captureStream)return;
+  const types=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const t=types.find(t=>MediaRecorder.isTypeSupported?.(t));
+  try{
+    recorder=new MediaRecorder(rc.captureStream(30),t?{mimeType:t,videoBitsPerSecond:4e6}:{});
+    videoExt=(recorder.mimeType||t||'').includes('mp4')?'mp4':'webm';
+    recorder.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    recorder.onstop=()=>{videoBlob=new Blob(chunks,{type:recorder.mimeType||'video/'+videoExt});$('saveVideo').disabled=false};
+    recorder.start(500);$('rec').style.display='block';
+  }catch(e){recorder=null}
+}
+
+// ---- strip ----
+function makeStrip(m){
+  const W=1200,PW=520,PH=390,top=60,gap=24,H=top+SHOTS*(PH+gap)+150;
+  const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle=m==='bw'?'#f4f2ee':'#f6f1e6';x.fillRect(0,0,W,H);
+  const shotsM=shots.map(s=>{const t=document.createElement('canvas');t.width=PW;t.height=PH;t.getContext('2d').drawImage(s,0,0,PW,PH);return m==='bw'?toBW(t):t});
+  const date=new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'});
+  for(let col=0;col<2;col++){
+    const ox=col*600+40;
+    shotsM.forEach((t,i)=>x.drawImage(t,ox,top+i*(PH+gap)));
+    const fy=top+SHOTS*(PH+gap);
+    x.fillStyle=m==='bw'?'#222':'#8e1222';x.textAlign='center';x.font='64px "Pinyon Script"';x.fillText('Merry Christmas',col*600+300,fy+60);
+    x.fillStyle='#555';x.font='26px Mitr';x.fillText(date,col*600+300,fy+105);
+  }
+  x.setLineDash([14,12]);x.strokeStyle='#0003';x.lineWidth=2;x.beginPath();x.moveTo(600,10);x.lineTo(600,H-10);x.stroke();
+  return c;
+}
+function showStrip(anim){
+  const c=makeStrip(mode);
+  c.toBlob(b=>{if(stripURL)URL.revokeObjectURL(stripURL);stripURL=URL.createObjectURL(b);img.src=stripURL;img.dataset.blob='1';img._blob=b},'image/png');
+  if(anim){out.classList.add('show');out.classList.remove('print');requestAnimationFrame(()=>requestAnimationFrame(()=>out.classList.add('print')))}
+  return c;
+}
+
+async function run(){
+  if(busy)return;
+  tone(660,.15);
+  if(!(await openCam()))return;
+  busy=true;go.disabled=true;msg.textContent='ยิ้ม!';shots=[];
+  document.querySelectorAll('#thumbs div').forEach(d=>d.style.backgroundImage='');
+  await document.fonts.load('86px "Pinyon Script"').catch(()=>{});
+  recState={num:'',flash:0,strip:null,stripY:0,on:true};drawRec();startRec();$('saveVideo').disabled=!!recorder;
+  await wait(600);
+  for(let s=0;s<SHOTS;s++){
+    msg.textContent=`ช็อตที่ ${s+1} / ${SHOTS}`;
+    for(const n of[3,2,1]){count.textContent=recState.num=n;tone(n===1?990:740,.18,'square',.08);await wait(1000)}
+    count.textContent=recState.num='';
+    const c=document.createElement('canvas');c.width=800;c.height=600;drawCam(c.getContext('2d'),0,0,800,600);shots.push(c);
+    shutter();flash.classList.add('on');recState.flash=1;setTimeout(()=>flash.classList.remove('on'),80);
+    $('thumbs').children[s].style.backgroundImage=`url(${c.toDataURL('image/jpeg',.6)})`;
+    $('thumbs').children[s].style.filter=mode==='bw'?'grayscale(1)':'';
+    await wait(900);
+  }
+  msg.textContent='กำลังพิมพ์รูป…';
+  tone(523,.2);setTimeout(()=>tone(659,.2),180);setTimeout(()=>tone(784,.35),360);
+  const c=showStrip(true);
+  recState.strip=c;
+  for(let i=0;i<=60;i++){recState.stripY=1-(1-i/60)**3;await wait(33)}
+  await wait(1800);
+  recState.on=false;$('rec').style.display='none';
+  if(recorder&&recorder.state!=='inactive')recorder.stop();
+  busy=false;go.disabled=false;msg.textContent='';
+}
+go.onclick=run;
+
+async function save(blob,name){
+  const f=new File([blob],name,{type:blob.type});
+  if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/i.test(navigator.userAgent)){
+    try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const stamp=()=>new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+$('savePhoto').onclick=()=>img._blob&&save(img._blob,`photobooth-${stamp()}.png`);
+$('saveVideo').onclick=()=>{if(videoBlob)save(videoBlob,`photobooth-${stamp()}.${videoExt}`);else alert?.call(window,'เบราว์เซอร์นี้อัดวิดีโอไม่ได้')};
+$('retake').onclick=()=>{out.classList.remove('show','print');shots=[];document.querySelectorAll('#thumbs div').forEach(d=>d.style.backgroundImage='')};
+}
+</script>
+</body>
+</html>

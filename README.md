@@ -9,3 +9,5 @@
 นับวิดพื้นด้วย AI (กล้องสด): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/pushup/
 
 ใส่ชุดเกราะ AR ด้วย AI (ARMOR.AI): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/armor/
+
+ตู้ถ่ายรูปคริสต์มาส (Photo Booth): https://sitthisakpanngam-hue.github.io/-sitthisakpanngam-hue.github.io/photobooth/

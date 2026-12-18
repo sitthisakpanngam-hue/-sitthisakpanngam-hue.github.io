@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Christmas Photo Booth</title>
-<meta name="claude:search" content="A Christmas photo booth web app with red velvet curtains, a wooden booth and a brass start button. Pick a layout of 1 to 6 shots and a colour tone, then the front camera counts down and snaps each photo. Decorate the printed strip with your own text, fonts, frame colours and draggable stickers, then save it as an image or save a vertical video of the session.">
+<meta name="claude:search" content="A Christmas photo booth web app with red velvet curtains, a wooden booth and a brass start button. Pick 1 to 8 shots, a strip or grid, single or double and a colour tone, then the front camera counts down and snaps each photo. Decorate the printed strip with your own text, fonts, frame colours and draggable stickers, then save it as an image or save a vertical video of the session.">
 <meta property="og:title" content="Christmas Photo Booth — ตู้ถ่ายรูปคริสต์มาส">
 <meta property="og:description" content="เลือกจำนวนรูป เลือกโทน ถ่ายนับ 3-2-1 แต่งข้อความ ฟอนต์ สีกรอบ สติ๊กเกอร์ แล้วบันทึกรูปและวิดีโอได้">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,7 +44,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
 .mini{display:grid;gap:2px;margin:2px auto 4px;width:max-content}
 .mini i{display:block;width:10px;height:8px;background:currentColor;opacity:.75;border-radius:1px}
 .mini.one i{width:26px;height:20px}
-#layouts button{font-size:12px;line-height:1.2;padding:6px 8px}
+#nums button{min-width:44px;font-weight:500}
+#layPrev{background:#f6f1e6;padding:6px;border-radius:4px;box-shadow:0 3px 10px #0008;color:#7a5a3e}
+#layPrev .mini{margin:0;gap:3px}#layPrev .mini i{width:16px;height:12px}#layPrev .mini.one i{width:40px;height:30px}
 #go{width:92px;height:92px;flex:none;border-radius:50%;border:6px solid #8a6a2c;background:radial-gradient(circle at 35% 30%,#fff6d8,var(--gold) 40%,#8a6626 90%);box-shadow:0 6px 0 #4b3412,0 10px 20px #000a;color:#3a2410;font-weight:500}
 #go:active{transform:translateY(4px);box-shadow:0 2px 0 #4b3412}
 #go:disabled{filter:grayscale(.6) brightness(.7)}
@@ -63,8 +65,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2
       <div id="rec"></div>
     </div>
     <div id="thumbs"></div>
-    <p class="lbl">จำนวนรูป / แบบ</p>
-    <div class="chips" id="layouts"></div>
+    <p class="lbl">จำนวนช็อต</p>
+    <div class="chips" id="nums"></div>
+    <p class="lbl">รูปแบบการเรียง</p>
+    <div class="chips" id="styles"></div>
+    <p class="lbl">อยากได้แถบคู่ไหม</p>
+    <div class="chips" id="dbls"></div>
+    <div id="layPrev" aria-label="ตัวอย่างเลย์เอาต์"></div>
     <p class="lbl">โทนสี</p>
     <div class="chips" id="tones1"></div>
     <button id="go" aria-label="เริ่มถ่ายรูป">START</button>
@@ -150,14 +157,7 @@ const cam=$('cam'),win=$('win'),count=$('count'),flash=$('flash'),go=$('go'),msg
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const EMOJI='"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 
-const LAYOUTS=[
- {k:'s4d',n:4,cols:1,rows:4,dbl:1,name:'4 ช็อต แถบคู่'},
- {k:'s3d',n:3,cols:1,rows:3,dbl:1,name:'3 ช็อต แถบคู่'},
- {k:'s2d',n:2,cols:1,rows:2,dbl:1,name:'2 ช็อต แถบคู่'},
- {k:'s4',n:4,cols:1,rows:4,dbl:0,name:'4 ช็อต แถบเดียว'},
- {k:'g4',n:4,cols:2,rows:2,dbl:0,name:'4 ช็อต ตาราง'},
- {k:'g6',n:6,cols:2,rows:3,dbl:0,name:'6 ช็อต ตาราง'},
- {k:'one',n:1,cols:1,rows:1,dbl:0,name:'1 รูปใหญ่'}];
+const mkLayout=(n,style,dbl)=>{const cols=style==='grid'&&n>1?2:1;return {n,cols,rows:Math.ceil(n/cols),dbl:dbl?1:0,style}};
 const TONES=[
  {k:'color',name:'สีปกติ',css:'none'},
  {k:'bw',name:'ขาวดำ',css:'grayscale(1) contrast(1.18)'},
@@ -174,7 +174,7 @@ const TCOLS=['#141414','#ffffff','#9e1424','#1f5a3a','#d9b25f','#e85d8a'];
 const STK=['🎄','🎅','🤶','⛄','❄️','🎁','⭐','🦌','🔔','🍪','🕯️','🎀','❤️','💖','✨','🌟','🍬','🧦','🐻','🐱','😆','😎','🥰','👑',
  {tx:'HO HO HO',c:'#c8102e'},{tx:'Merry Xmas',c:'#1f7a45'},{tx:'BFF',c:'#e85d8a'},{tx:'สุขสันต์วันคริสต์มาส',c:'#c8102e'},{tx:'2027',c:'#c99a2e'},{tx:'LOVE',c:'#e0245e'}];
 
-const S={layout:LAYOUTS[0],tone:'bw',frame:'#f6f1e6',snow:false,cut:true,t1:'Merry Christmas',t2:new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}),font:'Pinyon Script',tcol:'auto',tsz:100};
+const S={n:4,style:'strip',dbl:true,layout:mkLayout(4,'strip',true),tone:'bw',frame:'#f6f1e6',snow:false,cut:true,t1:'Merry Christmas',t2:new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}),font:'Pinyon Script',tcol:'auto',tsz:100};
 $('t2').value=S.t2;
 let stream=null,shots=[],busy=false,stickers=[],sel=null,videoBlob=null,videoExt='webm',G=null;
 
@@ -209,13 +209,16 @@ function chips(el,list,get,set,label){
   const sync=()=>el.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',get()===list[b.dataset.i]));
   el.onclick=e=>{const b=e.target.closest('button');if(!b||busy)return;set(list[b.dataset.i]);sync()};sync();return sync;
 }
-const mini=L=>{const c=L.cols*(L.dbl?2:1);return `<span class="mini${L.n===1?' one':''}" style="grid-template-columns:repeat(${c},auto)">${'<i></i>'.repeat(L.n*(L.dbl?2:1))}</span>`};
-chips($('layouts'),LAYOUTS,()=>S.layout,v=>{S.layout=v;makeThumbs()},L=>mini(L)+L.name);
+const mini=L=>{const c=L.cols*(L.dbl?2:1),cells=[];for(let r=0;r<L.rows;r++)for(let b=0;b<(L.dbl?2:1);b++)for(let k=0;k<L.cols;k++){const i=r*L.cols+k;cells.push(i<L.n?'<i></i>':'<i style="opacity:0"></i>')}return `<span class="mini${L.n===1&&!L.dbl?' one':''}" style="grid-template-columns:repeat(${c},auto)">${cells.join('')}</span>`};
+function updLayout(){S.layout=mkLayout(S.n,S.style,S.dbl);$('layPrev').innerHTML=mini(S.layout);makeThumbs()}
+chips($('nums'),[1,2,3,4,5,6,7,8],()=>S.n,v=>{S.n=v;updLayout()},n=>n);
+chips($('styles'),['strip','grid'],()=>S.style,v=>{S.style=v;updLayout()},v=>v==='strip'?'แถบยาว':'ตาราง');
+chips($('dbls'),[false,true],()=>S.dbl,v=>{S.dbl=v;updLayout()},v=>v?'แถบคู่ (2 ชุด)':'แถบเดียว');
 const toneKeys=TONES.map(t=>t.k);
 const syncTone1=chips($('tones1'),toneKeys,()=>S.tone,v=>setTone(v),k=>TONES.find(t=>t.k===k).name);
 function setTone(k){S.tone=k;cam.style.filter=toneCss();document.querySelectorAll('#thumbs div').forEach(d=>d.style.filter=toneCss());syncTone1();if(shots.length===S.layout.n&&G)render()}
-function makeThumbs(){const n=S.layout.n;$('thumbs').style.gridTemplateColumns=`repeat(${n},1fr)`;$('thumbs').innerHTML='<div></div>'.repeat(n);shots=[]}
-makeThumbs();setTone('bw');
+function makeThumbs(){const n=S.layout.n;$('thumbs').style.gridTemplateColumns=`repeat(${Math.min(n,4)},1fr)`;$('thumbs').innerHTML='<div></div>'.repeat(n);shots=[]}
+updLayout();setTone('bw');
 
 async function openCam(){
   if(stream)return true;
@@ -232,7 +235,7 @@ function drawCam(ctx,x,y,w,h){
 
 // ---------- strip geometry + render ----------
 function geom(L){
-  const PW=L.n===1?1000:520,PH=PW*3/4,M=40,GP=24;
+  const PW=L.n===1&&!L.dbl?1000:520,PH=PW*3/4,M=40,GP=24;
   const bw=L.cols*PW+(L.cols-1)*GP+2*M,blocks=L.dbl?2:1;
   const photosH=L.rows*PH+(L.rows-1)*GP;
   return {PW,PH,M,GP,bw,blocks,W:bw*blocks,H:M+photosH+200,ty:M+photosH+90};
@@ -258,7 +261,7 @@ function render(exp){
   const tc=S.tcol!=='auto'?S.tcol:dark?'#ffffff':light&&(S.tone==='color'||S.tone==='vivid')?'#8e1222':'#141414';
   for(let b=0;b<G.blocks;b++){
     const ox=b*G.bw;
-    for(let i=0;i<L.n;i++){const r=Math.floor(i/L.cols),c=i%L.cols;x.drawImage(toned(i),ox+G.M+c*(G.PW+G.GP),G.M+r*(G.PH+G.GP))}
+    for(let i=0;i<L.n;i++){const r=Math.floor(i/L.cols),c=i%L.cols,mid=L.cols===2&&L.n%2&&i===L.n-1?(G.PW+G.GP)/2:0;x.drawImage(toned(i),ox+G.M+c*(G.PW+G.GP)+mid,G.M+r*(G.PH+G.GP))}
     x.fillStyle=tc;x.textAlign='center';x.textBaseline='alphabetic';
     const base=Math.min(110,G.bw*.11)*S.tsz/100;
     if(S.t1){fitFont(x,S.t1,S.font,base,G.bw-60);x.fillText(S.t1,ox+G.bw/2,G.ty)}
@@ -394,7 +397,7 @@ async function save(blob,name){
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
 $('savePhoto').onclick=()=>exportCanvas().toBlob(b=>b&&save(b,`photobooth-${stamp()}.png`),'image/png');
 $('saveVideo').onclick=()=>{if(videoBlob)save(videoBlob,`photobooth-${stamp()}.${videoExt}`);else $('tip').textContent='เบราว์เซอร์นี้อัดวิดีโอไม่ได้ — บันทึกรูปได้ตามปกติ'};
-$('retake').onclick=()=>{out.classList.remove('show','print');makeThumbs();stickers=[];sel=null};
+$('retake').onclick=()=>{out.classList.remove('show','print');updLayout();stickers=[];sel=null};
 }
 </script>
 </body>
